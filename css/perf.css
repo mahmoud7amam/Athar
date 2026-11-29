@@ -146,10 +146,9 @@ body.light-mode .admin-info-card, body.light-mode .admin-tool-card, body.light-m
     .admin-overview-grid { grid-template-columns:1fr; }
     .admin-toolbar { align-items:flex-start; }
     .admin-mini-btn { padding:7px 8px; }
-    .more-menu-grid { grid-template-columns:1fr; }
 }
 @media(prefers-reduced-motion:reduce) {
-    .more-menu-backdrop,.more-menu-sheet,.more-menu-item,.admin-tab-panel,.admin-tool-card { transition:none !important; animation:none !important; }
+    .admin-tab-panel,.admin-tool-card { transition:none !important; animation:none !important; }
 }
 
 
@@ -198,3 +197,5 @@ body.light-mode .khatma-fields input,body.light-mode .khatma-time-label input { 
   .khatma-today { align-items:flex-start; flex-direction:column; }
   .khatma-today button { max-width:none; width:100%; }
 }
+
+.dua-source { display:block; margin-top:5px; color:var(--gold); font-size:9px; font-weight:700; }
