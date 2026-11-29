@@ -51,7 +51,7 @@ function tick() {
     const cur = document.querySelector('.page.active'), id = cur && cur.id;
     if (id === 'p-prayers') updatePrayerClock();
     else if (id === 'p-iqama') updateIqamaClock();
-    if (++tickN % 60 === 0) checkHadithReminder();  // مرة في الدقيقة تكفي
+    if (++tickN % 60 === 0) { checkHadithReminder(); if (typeof checkKhatmaReminder === 'function') checkKhatmaReminder(); }  // مرة في الدقيقة تكفي
 }
 function startTicker() {
     const pause = () => {

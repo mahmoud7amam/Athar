@@ -1,5 +1,5 @@
 /* أَثَر — Service Worker موحّد: كاش للتطبيق + إشعارات Firebase (بدون أي إعلانات) */
-const VERSION = 'athar-v19';
+const VERSION = 'athar-v20';
 const SHELL_CACHE = VERSION + '-shell';
 const RUNTIME_CACHE = VERSION + '-runtime';
 const TAFSIR_CACHE = 'tafsir-cache-v1';
@@ -57,6 +57,7 @@ const APP_ASSETS = [
   './js/features/reader.js',
   './js/features/quran-lists.js',
   './js/features/duas.js',
+  './js/features/khatma.js',
   './js/features/tafsir.js',
   './js/features/hadith.js',
   './js/features/tasbih.js',

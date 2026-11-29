@@ -10,7 +10,7 @@ function exitFullscreen() {
 }
 
 /* ---------- التنقل بين الصفحات ---------- */
-const PAGE_TO_NAV = { 'p-reader': 'p-quran', 'p-admin': 'p-more', 'p-iqama': 'p-prayers', 'p-tafsir': 'p-more', 'p-tasbih': 'p-more', 'p-hadith': 'p-more', 'p-settings': 'p-more' };
+const PAGE_TO_NAV = { 'p-reader': 'p-quran', 'p-admin': 'p-settings', 'p-iqama': 'p-prayers' };
 let duasRendered = false;
 
 /* حساب التخزين بيعدّ مفاتيح الكاش (ممكن آلاف الآيات): نأجّله لحد ما الانتقال يخلص، ومرة كل 10 ثواني بالكتير */
@@ -24,34 +24,7 @@ function scheduleStorageInfo() {
     }, 350);
 }
 
-let moreMenuCloseTimer = 0;
-let moreMenuEscapeBound = false;
-function openMoreMenu(el) {
-    const overlay = $('moreMenuBackdrop');
-    if (!overlay) return;
-    clearTimeout(moreMenuCloseTimer);
-    overlay.hidden = false;
-    requestAnimationFrame(() => overlay.classList.add('open'));
-    document.body.classList.add('more-menu-open');
-    document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.page === 'p-more'));
-    if (el && el.classList) el.classList.add('active');
-    if (!moreMenuEscapeBound) {
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMoreMenu(); });
-        moreMenuEscapeBound = true;
-    }
-}
-function closeMoreMenu() {
-    const overlay = $('moreMenuBackdrop');
-    if (!overlay) return;
-    clearTimeout(moreMenuCloseTimer);
-    overlay.classList.remove('open');
-    document.body.classList.remove('more-menu-open');
-    moreMenuCloseTimer = setTimeout(() => { overlay.hidden = true; }, 220);
-}
-
 function nav(id, el, keepScroll) {
-    if (id === 'p-more') { openMoreMenu(el); return; }
-    closeMoreMenu();
     const scroller = $('mainScroll');
     const cur = document.querySelector('.page.active');
     if (cur) scrollMem[cur.id] = scroller.scrollTop;
@@ -80,6 +53,7 @@ function nav(id, el, keepScroll) {
         if (aOpen || !aud.paused) stopAudio();      // كان بيتنادى مع كل تنقّل حتى والصوت مقفول (~10ms كل مرة)
         scroller.scrollTop = scrollMem[id] || 0;
     }
+    if (id === 'p-quran' && typeof renderKhatmaPlan === 'function') renderKhatmaPlan();
     if (id === 'p-tasbih') updateTasbihUI();
     if (id === 'p-duas' && !duasRendered) { renderDuasList(); duasRendered = true; }
     if (id === 'p-admin') attachAdminStats();
@@ -148,8 +122,7 @@ function initNavScrub() {
     items.forEach(item => item.addEventListener('keydown', e => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
-        if (item.dataset.page === 'p-more') openMoreMenu(item);
-        else nav(item.dataset.page, item);
+        nav(item.dataset.page, item);
     }));
     if (!window.PointerEvent) return;
     let rects = null, pid = null, startX = 0, moved = false, hover = null, dwellTimer = 0, swallowClick = false;
