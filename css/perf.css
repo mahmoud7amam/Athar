@@ -86,7 +86,7 @@ body nav .nav-item.scrub .nav-icon { transform:translateY(-2px) scale(1.12); }
 .more-menu-handle { width:42px; height:4px; border-radius:9px; background:rgba(255,255,255,.3); margin:2px auto 15px; }
 .more-menu-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; }
 .more-menu-head small { color:var(--gold); font-size:10px; font-weight:800; }
-.more-menu-head h2 { color:var(--text); font:800 19px/1.5 inherit; margin:2px 0 0; }
+.more-menu-head h2 { color:var(--text); font-family:inherit; font-size:19px; font-weight:800; line-height:1.5; margin:2px 0 0; }
 .more-menu-close { flex:none; width:36px; height:36px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.06); color:var(--text); font-size:24px; line-height:1; }
 .more-menu-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
 .more-menu-item {
@@ -147,7 +147,7 @@ html.lite .more-menu-backdrop { -webkit-backdrop-filter:none; backdrop-filter:no
 .admin-tabs::-webkit-scrollbar { display:none; }
 .admin-tab {
     flex:1 0 auto; min-width:0; padding:9px 11px; border:1px solid transparent; border-radius:11px;
-    background:transparent; color:var(--muted); font:800 10px inherit; white-space:nowrap; cursor:pointer;
+    background:transparent; color:var(--muted); font-family:inherit; font-size:10px; font-weight:800; white-space:nowrap; cursor:pointer;
 }
 .admin-tab.active {
     color:#17130a; border-color:rgba(248,223,131,.45);
