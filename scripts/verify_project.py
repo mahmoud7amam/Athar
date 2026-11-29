@@ -98,9 +98,9 @@ def main():
         permissions = {x.get(ns+"name") for x in manifest.findall("uses-permission")}
         require("android.permission.SYSTEM_ALERT_WINDOW" not in permissions, "Unused SYSTEM_ALERT_WINDOW permission remains")
         require("android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" not in permissions, "Direct battery exemption permission remains")
-        require("android.permission.USE_FULL_SCREEN_INTENT" in permissions, "Full-screen adhan permission missing")
+        require("android.permission.USE_FULL_SCREEN_INTENT" in permissions, "Full-screen adhan permission missing")\n        require("android.permission.SCHEDULE_EXACT_ALARM" in permissions, "User-granted exact alarm permission declaration missing")
     sync = read("android/app/src/main/java/com/atharqurani/app/SyncActivity.java")
-    require("ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT" in sync, "User-controlled full-screen permission is missing")
+    require("ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT" in sync, "User-controlled full-screen permission is missing")\n    require("ACTION_REQUEST_SCHEDULE_EXACT_ALARM" in sync, "User-controlled exact alarm permission flow is missing")\n    scheduler = read("android/app/src/main/java/com/atharqurani/app/AdhanScheduler.java")\n    require("canScheduleExactAlarms()" in scheduler and "scheduleFallback" in scheduler, "Exact alarm permission check or inexact fallback is missing")
     require("ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" not in sync, "Direct battery exemption request remains")
 
     require(not (ROOT/"android/app/src/main/java/com/atharqurani/app/CrashApp.java").exists(), "CrashApp auto-export logger still exists")
