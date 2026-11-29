@@ -325,6 +325,41 @@
             <div class="gph-emblem" aria-hidden="true">۞</div>
             <div class="gph-copy"><small>نورٌ وهدى</small><h2>المصحف الشريف</h2><p>اقرأ وابحث وتنقّل بين السور والآيات بسهولة</p></div>
         </div>
+        <section class="khatma-panel" id="khatmaPanel" aria-labelledby="khatmaTitle">
+            <div class="khatma-head">
+                <div class="khatma-emblem" aria-hidden="true">۞</div>
+                <div><small>خُطوة ثابتة كل يوم</small><h3 id="khatmaTitle">خطّة ختم القرآن</h3><p>قسّم صفحات المصحف على الأيام أو حدّد وردك اليومي</p></div>
+            </div>
+            <div class="khatma-mode" role="group" aria-label="طريقة تقسيم الختمة">
+                <button type="button" class="active" data-khatma-mode="days" onclick="setKhatmaMode('days',this)">حسب عدد الأيام</button>
+                <button type="button" data-khatma-mode="pages" onclick="setKhatmaMode('pages',this)">حسب صفحات اليوم</button>
+            </div>
+            <div class="khatma-fields">
+                <label id="khatmaDaysField">عايز تختم في كام يوم؟
+                    <input id="khatmaDays" type="number" inputmode="numeric" min="1" max="604" value="30">
+                </label>
+                <label id="khatmaPagesField" hidden>صفحات تقرأها كل يوم؟
+                    <input id="khatmaPagesPerDay" type="number" inputmode="numeric" min="1" max="604" value="20">
+                </label>
+                <label>وصلت لحد صفحة كام؟
+                    <input id="khatmaCurrentPage" type="number" inputmode="numeric" min="0" max="604" value="0">
+                </label>
+            </div>
+            <button type="button" class="khatma-save" onclick="saveKhatmaPlan()">حفظ الخطة وتحديث الجدول</button>
+            <div class="khatma-progress-wrap">
+                <div class="khatma-progress-copy"><b id="khatmaProgressText">٠ من ٦٠٤ صفحة</b><span id="khatmaProgressPercent">٠٪</span></div>
+                <div class="khatma-progress-track"><i id="khatmaProgressBar"></i></div>
+            </div>
+            <div class="khatma-today">
+                <div><small id="khatmaDayLabel">وردك المقترح اليوم</small><strong id="khatmaPageRange">من صفحة ١ إلى ٢٠</strong></div>
+                <button type="button" id="khatmaDoneBtn" onclick="completeKhatmaToday()">أنجزت ورد اليوم ✓</button>
+            </div>
+            <div class="khatma-reminder">
+                <label class="khatma-reminder-toggle"><input type="checkbox" id="khatmaReminder" onchange="setKhatmaReminder(this.checked)"> <span>ذكّرني بورد القرآن يوميًا</span></label>
+                <label class="khatma-time-label">وقت التذكير <input id="khatmaReminderTime" type="time" value="20:00" onchange="saveKhatmaReminderTime()"></label>
+            </div>
+            <p class="khatma-note">التذكير داخل التطبيق يعمل عند فتحه مع السماح بالإشعارات. التنبيه بعد إغلاق التطبيق يحتاج جدولة خلفية من خادم أو أندرويد، ولا ندّعي أنه يعمل حاليًا.</p>
+        </section>
         <button class="download-btn" id="dlBtn" onclick="downloadQuranOffline(false)">
             <span id="dlText">📥 تنزيل المصحف كاملاً للاستخدام بدون إنترنت</span>
             <div id="dlBarWrap" class="download-progress-container">
@@ -521,41 +556,40 @@
 
 <div class="font-controls" id="fControls"></div>
 
-<nav class="athar-bottom-nav" aria-label="التنقل الرئيسي">
-    <div class="nav-item active" data-page="p-prayers" role="button" tabindex="0" onclick="nav('p-prayers',this)" aria-label="المواقيت">
-        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6M3 10h18"/></svg>
+<nav aria-label="التنقل الرئيسي">
+    <div class="nav-item active" data-page="p-prayers" onclick="nav('p-prayers',this)">
+        <img src="https://i.postimg.cc/Y9f0hWNs/Screenshot-20260322-182200-Chrome-(1).png" class="nav-img" width="32" height="32" alt="" decoding="async">
         <span>المواقيت</span>
     </div>
-    <div class="nav-item" data-page="p-qibla" role="button" tabindex="0" onclick="nav('p-qibla',this)" aria-label="القبلة">
-        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4zM12 3v2M21 12h-2"/></svg>
+    <div class="nav-item" data-page="p-qibla" onclick="nav('p-qibla',this)">
+        <img id="navQiblaImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23D4AF37' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='24' cy='25' r='18'/%3E%3Cpath d='M24 2v4'/%3E%3Crect x='16' y='16' width='16' height='16' rx='2.5'/%3E%3Cpath d='M16 22h16M24 28v4'/%3E%3C/svg%3E" class="nav-img" width="32" height="32" alt="" decoding="async">
         <span>القبلة</span>
     </div>
-    <div class="nav-item" data-page="p-quran" role="button" tabindex="0" onclick="nav('p-quran',this)" aria-label="المصحف">
-        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM4 5.5V22M8 7h8M8 11h8"/></svg>
+    <div class="nav-item" data-page="p-quran" onclick="nav('p-quran',this)">
+        <img src="https://i.postimg.cc/Y9b75ffx/1774194048534-ezremove-(1).png" class="nav-img" width="32" height="32" alt="" decoding="async">
         <span>المصحف</span>
     </div>
-    <div class="nav-item" data-page="p-duas" role="button" tabindex="0" onclick="nav('p-duas',this)" aria-label="الأذكار">
-        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-4.8-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.2-8 11-8 11z"/><path d="M8.5 12h7"/></svg>
-        <span>الأذكار</span>
+    <div class="nav-item" data-page="p-tafsir" onclick="nav('p-tafsir',this)">
+        <img id="navTafsirImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23D4AF37' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 11C19 8 12 8 6 10v28c6-2 13-2 18 1 5-3 12-3 18-1V10c-6-2-13-2-18 1zM24 11v28'/%3E%3C/svg%3E" class="nav-img" width="32" height="32" alt="" decoding="async">
+        <span>التفسير</span>
     </div>
-    <div class="nav-item" data-page="p-more" role="button" tabindex="0" onclick="openMoreMenu(this)" aria-label="المزيد">
-        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>
-        <span>المزيد</span>
+    <div class="nav-item" data-page="p-tasbih" onclick="nav('p-tasbih',this)">
+        <img src="https://i.postimg.cc/ZnsTdFWW/1774196135092-ezremove-(1).png" class="nav-img" width="32" height="32" alt="" decoding="async">
+        <span>المسبحة</span>
+    </div>
+    <div class="nav-item" data-page="p-hadith" onclick="nav('p-hadith',this)">
+        <img id="navHadithImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23D4AF37' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 4c1 9 12 13 12 26a12 12 0 0 1-24 0c0-6 3-10 6-13 1 5 3 7 5 7-2-6-1-13 1-20z'/%3E%3C/svg%3E" class="nav-img" width="32" height="32" alt="" decoding="async">
+        <span>الأحاديث</span>
+    </div>
+    <div class="nav-item" data-page="p-duas" onclick="nav('p-duas',this)">
+        <img src="https://i.postimg.cc/MGQp2sWf/Screenshot-20260323-011018-Chrome.png" class="nav-img" width="32" height="32" alt="" decoding="async">
+        <span>الأدعية</span>
+    </div>
+    <div class="nav-item" data-page="p-settings" onclick="nav('p-settings',this)">
+        <img src="https://i.postimg.cc/8cj2q8CP/icons8-settings-96.png" class="nav-img" width="32" height="32" alt="" decoding="async">
+        <span>الإعدادات</span>
     </div>
 </nav>
-<div class="more-menu-backdrop" id="moreMenuBackdrop" hidden onclick="closeMoreMenu()">
-    <section class="more-menu-sheet" role="dialog" aria-modal="true" aria-labelledby="moreMenuTitle" onclick="event.stopPropagation()">
-        <div class="more-menu-handle"></div>
-        <div class="more-menu-head"><div><small>مساحتك اليومية</small><h2 id="moreMenuTitle">اكتشف المزيد من أَثَر</h2></div><button type="button" class="more-menu-close" onclick="closeMoreMenu()" aria-label="إغلاق">×</button></div>
-        <div class="more-menu-grid">
-            <button type="button" class="more-menu-item" onclick="nav('p-tafsir',this)"><span class="more-menu-icon">۞</span><span><b>التفسير</b><small>تدبّر معاني الآيات</small></span><i>‹</i></button>
-            <button type="button" class="more-menu-item" onclick="nav('p-tasbih',this)"><span class="more-menu-icon">◉</span><span><b>المسبحة</b><small>ورد الذكر والتسبيح</small></span><i>‹</i></button>
-            <button type="button" class="more-menu-item" onclick="nav('p-hadith',this)"><span class="more-menu-icon">❞</span><span><b>الأحاديث</b><small>مختارات نبوية</small></span><i>‹</i></button>
-            <button type="button" class="more-menu-item" onclick="nav('p-settings',this)"><span class="more-menu-icon">⚙</span><span><b>الإعدادات</b><small>خصص تجربة أَثَر</small></span><i>‹</i></button>
-        </div>
-        <div class="more-menu-foot">أَثَر • كل يوم أثر طيب</div>
-    </section>
-</div>
 <div class="plr" id="player" role="region" aria-label="مشغل التلاوة">
     <div class="plr-top">
         <button class="plr-rec" onclick="openReciterSheet()" aria-label="اختيار القارئ"><span id="plRecName">القارئ</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -644,6 +678,7 @@
 <script src="js/features/reader.js" defer></script>
 <script src="js/features/quran-lists.js" defer></script>
 <script src="js/features/duas.js" defer></script>
+<script src="js/features/khatma.js" defer></script>
 <script src="js/features/tafsir.js" defer></script>
 <script src="js/features/hadith.js" defer></script>
 <script src="js/features/tasbih.js" defer></script>
