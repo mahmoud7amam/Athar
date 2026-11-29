@@ -60,12 +60,12 @@ public class SyncActivity extends Activity {
     private static String nz(String s) { return s == null ? "" : s; }
 
     private int step = 0;
-    private static final int RC_NOTIF = 11, RC_SETTINGS = 12;
+    private static final int RC_NOTIF = 11, RC_EXACT_ALARM = 12, RC_SETTINGS = 13;
 
     private void askPermissions() { step = 0; next(); }
 
     private void next() {
-        while (step < 2) {
+        while (step < 3) {
             int s = step++;
             if (tryStep(s)) return;
         }
@@ -83,6 +83,16 @@ public class SyncActivity extends Activity {
                     return true;
                 }
             } else if (s == 1) {
+                // This flow is entered from the user's explicit Adhan permissions action.
+                if (Build.VERSION.SDK_INT >= 31 && !AdhanPrefs.asked(this, "exact_alarm")) {
+                    android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                    if (am != null && !am.canScheduleExactAlarms()) {
+                        AdhanPrefs.setAsked(this, "exact_alarm");
+                        startActivityForResult(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())), RC_EXACT_ALARM);
+                        return true;
+                    }
+                }
+            } else if (s == 2) {
                 if (Build.VERSION.SDK_INT >= 34 && !AdhanPrefs.asked(this, "fsi")) {
                     NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                     if (nm != null && !nm.canUseFullScreenIntent()) {
@@ -103,5 +113,8 @@ public class SyncActivity extends Activity {
     }
 
     @Override
-    protected void onActivityResult(int code, int result, Intent data) { next(); }
+    protected void onActivityResult(int code, int result, Intent data) {
+        if (code == RC_EXACT_ALARM) AdhanScheduler.schedule(this);
+        next();
+    }
 }
