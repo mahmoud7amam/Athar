@@ -9,17 +9,12 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.PowerManager;
 import android.provider.Settings;
 
 /**
- * جسر الويب ← الأصلي. الصفحة بتفتح رابط intent://... فيوصل هنا:
- *   athar-adhan://sync?on=1&p=11111&v=90&c=القاهرة&t=مواقيت   → حفظ + ضبط المنبّهات
- *   athar-adhan://test?i=1                                    → تجربة الأذان فوراً
- *   athar-adhan://locktest?i=1                                → تجربة تذكير الصلاة (لو مفعّل)
- *   athar-adhan://stop                                        → إيقاف الأذان
- *   athar-adhan://perms                                       → إعادة طلب الأذونات الضرورية للأذان
- * مفيش واجهة: بيخلّص ويرجّع التطبيق فوراً، وبيطلب الأذونات اللازمة مرة واحدة عند تفعيل خصائصها.
+ * Web-to-native bridge for prayer settings, adhan testing and permissions.
+ * The microphone permission is requested only from the explicit voice-confirmation flow.
+ * Battery-optimization exemptions are not requested directly.
  */
 public class SyncActivity extends Activity {
     @Override
@@ -35,7 +30,7 @@ public class SyncActivity extends Activity {
                 int v = 90;
                 try { v = Integer.parseInt(u.getQueryParameter("v")); } catch (Exception ignored) { }
                 AdhanPrefs.save(this, !"0".equals(u.getQueryParameter("on")), p, v, nz(u.getQueryParameter("c")), u.getQueryParameter("t"));
-                String lkp = u.getQueryParameter("lk");     // تذكير الصلاة الاختياري (لو الصفحة بعتته)
+                String lkp = u.getQueryParameter("lk");
                 if (lkp != null) {
                     boolean lk = "1".equals(lkp);
                     AdhanPrefs.setLockOn(this, lk);
@@ -56,7 +51,7 @@ public class SyncActivity extends Activity {
             } else if ("stop".equals(host)) {
                 stopService(new Intent(this, AdhanService.class));
             } else if ("perms".equals(host)) {
-                AdhanPrefs.resetAsked(this);      // المستخدم ضغط «ضبط الأذونات»: نسأل من الأول
+                AdhanPrefs.resetAsked(this);
             }
         } catch (Exception ignored) { }
         askPermissions();
@@ -64,24 +59,20 @@ public class SyncActivity extends Activity {
 
     private static String nz(String s) { return s == null ? "" : s; }
 
-    /**
-     * الأذونات بالترتيب: إشعارات ← شاشة كاملة (أندرويد 14+) ← استثناء البطارية. إذن الميكروفون لا يُطلب إلا عند اختيار المستخدم التأكيد الصوتي.
-     */
     private int step = 0;
     private static final int RC_NOTIF = 11, RC_SETTINGS = 12;
 
     private void askPermissions() { step = 0; next(); }
 
     private void next() {
-        while (step < 3) {
+        while (step < 2) {
             int s = step++;
-            if (tryStep(s)) return;       // فتح شاشة طلب → هنكمّل في onActivityResult / onRequestPermissionsResult
+            if (tryStep(s)) return;
         }
         finish();
         overridePendingTransition(0, 0);
     }
 
-    /** true = فتحنا شاشة لازم نستناها */
     private boolean tryStep(int s) {
         try {
             if (s == 0) {
@@ -97,16 +88,6 @@ public class SyncActivity extends Activity {
                     if (nm != null && !nm.canUseFullScreenIntent()) {
                         AdhanPrefs.setAsked(this, "fsi");
                         startActivityForResult(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName())), RC_SETTINGS);
-                        return true;
-                    }
-                }
-            } else if (s == 2) {
-                // تحسين عمل المنبه في الخلفية اختياري ويظهر مرة واحدة فقط.
-                if (Build.VERSION.SDK_INT >= 23 && !AdhanPrefs.asked(this, "batt")) {
-                    PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                    if (pm != null && !pm.isIgnoringBatteryOptimizations(getPackageName())) {
-                        AdhanPrefs.setAsked(this, "batt");
-                        startActivityForResult(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())), RC_SETTINGS);
                         return true;
                     }
                 }

@@ -7,3 +7,11 @@ dist/
 firebase-debug.log
 *-adminsdk-*.json
 service-account*.json
+# Android release credentials (never commit signing material)
+android/keystore.properties
+android/*.jks
+android/*.keystore
+android/app/*.jks
+android/app/*.keystore
+*.jks
+*.keystore
