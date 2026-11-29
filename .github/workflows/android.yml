@@ -1,231 +1,128 @@
-name: Build Android (APK + AAB) with native adhan
-
+name: Android Release & Quality
 on:
   push:
     branches: [main, master]
-    paths: ['android/**', 'adhan.m4a', 'icon-*.png', '.github/workflows/android.yml']
+  pull_request:
+    branches: [main, master]
   workflow_dispatch:
 
-# الأسرار المطلوبة (Settings → Secrets and variables → Actions):
-#   ANDROID_KEYSTORE_B64      = محتوى signing.keystore بصيغة base64
-#   ANDROID_KEYSTORE_PASSWORD = باسورد الـ keystore
-#   ANDROID_KEY_ALIAS         = my-key-alias
-#   ANDROID_KEY_PASSWORD      = باسورد المفتاح
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  verify-and-build:
+    name: Verify source and build Android
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: Install SDK platform
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        shell: bash
         run: |
-          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKM="$(command -v sdkmanager || ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n1)"
-          echo "sdkmanager: $SDKM"
-          [ -x "$SDKM" ] || { echo "sdkmanager not found"; exit 1; }
-          yes | "$SDKM" --sdk_root="$SDK" --licenses >/dev/null || true
-          "$SDKM" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.0.0"
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-
-      - uses: gradle/actions/setup-gradle@v4
+          set -euo pipefail
+          find js functions -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --check "$file"
+          done
+          node --check firebase-messaging-sw.js
+      - name: Verify project structure and metadata
+        run: python3 scripts/verify_project.py
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android 16 SDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
-
-      - name: Prepare assets
-        run: |
-          RES=android/app/src/main/res
-          mkdir -p $RES/raw
-          cp adhan.m4a $RES/raw/adhan.m4a
-          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            mkdir -p $RES/mipmap-$d
-            cp icon-192.png $RES/mipmap-$d/ic_launcher.png
-          done
-
-      # إصلاح إيرور: style/Theme.AppCompat.NoActionBar not found
-      # الحل: إضافة مكتبة appcompat لو مش موجودة، ولو معرفناش نضيفها نغيّر الثيم لثيم النظام
-      - name: Fix AppCompat theme error
-        run: |
-          MANIFEST=android/app/src/main/AndroidManifest.xml
-          GRADLE=""
-          for f in android/app/build.gradle android/app/build.gradle.kts; do
-            [ -f "$f" ] && GRADLE="$f" && break
-          done
-          echo "gradle file: $GRADLE"
-
-          if [ -n "$GRADLE" ] && grep -q "androidx.appcompat:appcompat" "$GRADLE"; then
-            echo "appcompat already present"
-          elif [ -n "$GRADLE" ] && grep -q "dependencies *{" "$GRADLE"; then
-            case "$GRADLE" in
-              *.kts) LINE='    implementation("androidx.appcompat:appcompat:1.7.0")' ;;
-              *)     LINE='    implementation "androidx.appcompat:appcompat:1.7.0"' ;;
-            esac
-            # نضيف السطر بعد أول dependencies {
-            awk -v line="$LINE" '{print} !done && /dependencies *\{/ {print line; done=1}' "$GRADLE" > "$GRADLE.tmp" && mv "$GRADLE.tmp" "$GRADLE"
-            echo "appcompat added to $GRADLE"
-          else
-            echo "could not add appcompat, switching manifest theme"
-            sed -i 's#@style/Theme.AppCompat.NoActionBar#@android:style/Theme.Material.NoActionBar#g' "$MANIFEST"
-          fi
-
-          echo "---- themes in manifest ----"
-          grep -n "Theme" "$MANIFEST" || true
-          echo "---- dependencies ----"
-          grep -n "implementation\|dependencies" "$GRADLE" || true
-
-      # إصلاح إيرور: Duplicate class kotlin.* (kotlin-stdlib مع stdlib-jdk7 / jdk8)
-      # من Kotlin 1.8 فوق الـ jdk7 والـ jdk8 بقوا جوه stdlib نفسها، فبنشيلهم من الـ build
-      - name: Fix duplicate Kotlin classes
-        run: |
-          GRADLE=""
-          for f in android/app/build.gradle android/app/build.gradle.kts; do
-            [ -f "$f" ] && GRADLE="$f" && break
-          done
-          [ -n "$GRADLE" ] || { echo "no app gradle file"; exit 1; }
-          if grep -q "kotlin-stdlib-jdk7" "$GRADLE"; then
-            echo "exclude already present"
-          else
-            case "$GRADLE" in
-              *.kts)
-                printf '\nconfigurations.all {\n    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk7")\n    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk8")\n}\n' >> "$GRADLE"
-                ;;
-              *)
-                printf "\nconfigurations.all {\n    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'\n    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'\n}\n" >> "$GRADLE"
-                ;;
-            esac
-            echo "added kotlin excludes to $GRADLE"
-          fi
-          tail -n 8 "$GRADLE"
-
-      # حل سريع للكراش: ثيم الـ Activities لازم يكون AppCompat (ده آمن حتى لو الـ Activity عادية)
-      - name: Fix activity themes
-        run: |
-          MANIFEST=android/app/src/main/AndroidManifest.xml
-          sed -i 's#@android:style/Theme.DeviceDefault.NoActionBar#@style/Theme.AppCompat.NoActionBar#g' "$MANIFEST"
-          echo "---- themes after fix ----"
-          grep -n "theme" "$MANIFEST" || true
-
-      # إصلاح الكراش: IllegalArgumentException: width and height must be > 0
-      # السبب: @drawable/splash حجمه صفر فالـ TWA splash بيفشل. بنشيل إعدادات الـ splash من الـ manifest
-      - name: Fix splash crash
-        run: |
-          python3 - <<'EOF'
-          import re
-          p = 'android/app/src/main/AndroidManifest.xml'
-          s = open(p, encoding='utf-8').read()
-          for n in ['SPLASH_IMAGE_DRAWABLE',
-                    'SPLASH_SCREEN_BACKGROUND_COLOR',
-                    'FILE_PROVIDER_AUTHORITY']:
-              s = re.sub(
-                  r'<meta-data\s+android:name="android\.support\.customtabs\.trusted\.'
-                  + n + r'"[^>]*/>\s*', '', s)
-          open(p, 'w', encoding='utf-8').write(s)
-          EOF
-          echo "---- splash entries left (should be none) ----"
-          grep -n "SPLASH\|FILE_PROVIDER_AUTHORITY" android/app/src/main/AndroidManifest.xml || echo "none"
-
-      # طباعة معلومات للتشخيص (تظهر في لوج الخطوة)
-      - name: Print debug info
-        run: |
-          echo "==== AndroidManifest.xml ===="
-          cat android/app/src/main/AndroidManifest.xml
-          echo "==== Activities / Services classes ===="
-          grep -rn "extends .*Activity\|extends .*Service\|extends .*Receiver" android/app/src/main/java 2>/dev/null || true
-
-      # تسجيل أي كراش في ملف جوه Downloads على الموبايل (athar-crash-*.txt) عشان نعرف السبب من غير كمبيوتر
-      - name: Add crash logger
-        run: |
-          MANIFEST=android/app/src/main/AndroidManifest.xml
-          DIR=android/app/src/main/java/com/atharqurani/app
-          mkdir -p "$DIR"
-          cat > "$DIR/CrashApp.java" <<'EOF'
-          package com.atharqurani.app;
-
-          import android.app.Application;
-          import android.content.ContentValues;
-          import android.net.Uri;
-          import android.os.Build;
-          import android.provider.MediaStore;
-          import java.io.File;
-          import java.io.FileOutputStream;
-          import java.io.OutputStream;
-          import java.io.PrintWriter;
-          import java.io.StringWriter;
-
-          public class CrashApp extends Application {
-              @Override
-              public void onCreate() {
-                  super.onCreate();
-                  final Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler();
-                  Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
-                      @Override
-                      public void uncaughtException(Thread t, Throwable e) {
-                          try {
-                              StringWriter sw = new StringWriter();
-                              e.printStackTrace(new PrintWriter(sw));
-                              String txt = "Device: " + Build.MANUFACTURER + " " + Build.MODEL
-                                  + " | Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
-                                  + "\nThread: " + t.getName() + "\n\n" + sw.toString();
-                              save(txt);
-                          } catch (Throwable ignored) {
-                          }
-                          if (old != null) old.uncaughtException(t, e);
-                      }
-                  });
-              }
-
-              private void save(String txt) throws Exception {
-                  String name = "athar-crash-" + System.currentTimeMillis() + ".txt";
-                  if (Build.VERSION.SDK_INT >= 29) {
-                      ContentValues v = new ContentValues();
-                      v.put(MediaStore.Downloads.DISPLAY_NAME, name);
-                      v.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
-                      v.put(MediaStore.Downloads.RELATIVE_PATH, "Download");
-                      Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-                      if (u != null) {
-                          OutputStream os = getContentResolver().openOutputStream(u);
-                          os.write(txt.getBytes("UTF-8"));
-                          os.close();
-                      }
-                  } else {
-                      File f = new File(getExternalFilesDir(null), name);
-                      FileOutputStream os = new FileOutputStream(f);
-                      os.write(txt.getBytes("UTF-8"));
-                      os.close();
-                  }
-              }
-          }
-          EOF
-          if ! grep -q "CrashApp" "$MANIFEST"; then
-            sed -i '0,/<application/s#<application#<application android:name="com.atharqurani.app.CrashApp"#' "$MANIFEST"
-          fi
-          grep -n "CrashApp" "$MANIFEST" || { echo "CrashApp not added to manifest"; exit 1; }
-
-      - name: Decode keystore
+      - name: Build Debug APK for device testing
+        working-directory: android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace --console=plain
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: athar-debug-test-only
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Prepare signing key (protected secrets only)
+        id: signing
+        if: github.event_name != 'pull_request'
+        shell: bash
         env:
-          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$KS" ]; then echo "ANDROID_KEYSTORE_B64 secret is missing"; exit 1; fi
-          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
-
-      - name: Build release APK + AAB
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_B64:-}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD:-}" ] || [ -z "${ANDROID_KEY_ALIAS:-}" ] || [ -z "${ANDROID_KEY_PASSWORD:-}" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Signed Release skipped"
+              echo "Configure all four signing secrets to build a signed APK and AAB."
+              echo "No unsigned Release artifact is produced."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          KEYSTORE_FILE="$RUNNER_TEMP/athar-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+          echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          echo "available=true" >> "$GITHUB_OUTPUT"
+      - name: Build signed Release APK and AAB
+        if: steps.signing.outputs.available == 'true'
         working-directory: android
         env:
-          KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle assembleRelease bundleRelease --no-daemon --console=plain
-
-      - uses: actions/upload-artifact@v4
+        run: gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace --console=plain
+      - name: Verify Release package, signature and non-debuggable flag
+        if: steps.signing.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          ANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer | head -n 1)"
+          test -s "$APK"
+          test -s "$AAB"
+          "$APKSIGNER" verify --verbose "$APK"
+          jarsigner -verify "$AAB" >/dev/null
+          BADGING="$("$AAPT" dump badging "$APK")"
+          echo "$BADGING" | grep -F "package: name='app.vercel.athar_silk.twa' versionCode='18' versionName='2.5.1'"
+          test -n "$ANALYZER"
+          DEBUGGABLE="$("$ANALYZER" manifest debuggable "$APK" | tr -d '\r')"
+          if [ "$DEBUGGABLE" != "false" ]; then
+            echo "Release APK is debuggable: $DEBUGGABLE"
+            exit 1
+          fi
+          echo "Verified: signed APK/AAB, correct package/version, debuggable=false."
+      - name: Upload signed Release files
+        if: steps.signing.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
         with:
-          name: athar-android
+          name: athar-release-signed
           path: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
           retention-days: 30
