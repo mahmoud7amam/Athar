@@ -579,7 +579,7 @@ public class AdhanActivity extends Activity {
             dua.animate().alpha(1f).setDuration(300).start();
         }
         dismissHandler.removeCallbacks(closeOrSwitch);
-        dismissHandler.postDelayed(closeOrSwitch, 5000L);
+        dismissHandler.postDelayed(closeOrSwitch, 10000L);
     }
 
     /* ---------- الخطوط: أميري + ألكسندريا من assets/fonts (بتتنزّل وقت الـ build). لو مش موجودة نرجع لخط النظام ---------- */
