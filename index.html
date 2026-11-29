@@ -135,7 +135,10 @@
 
     <div id="p-admin" class="page">
         <div class="admin-box admin-shell">
-            <div class="admin-heading"><span>أَثَر • مركز المطوّر</span><small>إدارة الأجهزة والإشعارات</small></div>
+            <div class="admin-heading admin-brand-heading">
+                <span>أَثَر • مركز المطوّر</span>
+                <small>مساحة تحكم آمنة لمتابعة التطبيق وتشغيله</small>
+            </div>
             <section id="adminLogin" class="admin-login-card">
                 <div class="admin-lock-icon">⌘</div>
                 <h3>تسجيل دخول المطوّر</h3>
@@ -146,26 +149,76 @@
                 <div class="admin-auth-status" id="adminAuthStatus" role="status">تحتاج إلى ضبط ADMIN_UID ونشر قواعد قاعدة البيانات أولًا.</div>
             </section>
             <section id="adminDashboard" hidden>
-                <div class="admin-toolbar"><span id="adminWelcome">مرحبًا بالمطوّر</span><div><button class="admin-mini-btn" onclick="refreshAdminDashboard()">تحديث ↻</button> <button class="admin-mini-btn danger" onclick="logoutDeveloper()">خروج</button></div></div>
-                <div class="admin-health" id="adminHealth">جاري الاتصال بقاعدة البيانات…</div>
-                <div class="stat-grid admin-stats-grid">
-                    <div class="stat-card">متصلون الآن<span id="online-users">0</span></div>
-                    <div class="stat-card">أجهزة مسجّلة<span id="total-users">0</span></div>
-                    <div class="stat-card">إجمالي التسبيحات المتزامنة<span id="global-tasbih">0</span></div>
+                <div class="admin-toolbar">
+                    <div class="admin-toolbar-copy">
+                        <span id="adminWelcome">مرحبًا بالمطوّر</span>
+                        <small id="adminLastSync">بانتظار مزامنة البيانات</small>
+                    </div>
+                    <div class="admin-toolbar-actions">
+                        <button class="admin-mini-btn" onclick="refreshAdminDashboard()">تحديث ↻</button>
+                        <button class="admin-mini-btn danger" onclick="logoutDeveloper()">خروج</button>
+                    </div>
                 </div>
-                <div class="admin-section-head"><b>الأجهزة المتصلة</b><small>معلومات تقنية متاحة للمتصفح فقط</small></div>
-                <input type="search" id="adminDeviceSearch" class="admin-input" placeholder="ابحث باسم الجهاز أو الطراز…" oninput="filterAdminDevices()">
-                <div class="admin-device-grid" id="active-device-list"></div>
-                <div class="admin-section-head"><b>كل الأجهزة المسجّلة</b><small>آخر ظهور والطراز والنظام والمتصفح</small></div>
-                <div class="admin-device-grid compact" id="unique-device-list"></div>
-                <div class="admin-privacy-note">اللوحة لا تجمع الموقع الدقيق أو عنوان IP أو جهات الاتصال أو الملفات. قد لا يكشف المتصفح طراز الجهاز كاملًا، وعندها سيظهر «غير متاح».</div>
-                <div class="admin-section-head"><b>إرسال إشعار Push</b><small>يصل للأجهزة التي سمحت بالإشعارات وسجّلت FCM</small></div>
-                <input type="text" id="adminTitle" class="admin-input" maxlength="60" placeholder="عنوان الإشعار (حتى 60 حرفًا)">
-                <textarea id="adminMsg" class="admin-input admin-textarea" maxlength="220" placeholder="نص الإشعار (حتى 220 حرفًا)"></textarea>
-                <button class="admin-btn" onclick="sendGlobalPush()">إرسال إشعار لكل الأجهزة 📢</button>
-                <div class="admin-section-head"><b>سجل الإشعارات</b><small>حالة الإرسال وعدد الأجهزة</small></div>
-                <div class="device-list admin-history" id="admin-broadcast-list"></div>
-                <div class="admin-privacy-note">الإرسال يعمل عبر Firebase Cloud Messaging. يتطلب نشر الوظيفة الموجودة في مجلد functions وتفعيل FCM للمشروع.</div>
+                <div class="admin-health" id="adminHealth" role="status">جاري الاتصال بقاعدة البيانات…</div>
+                <div class="admin-tabs" role="tablist" aria-label="أقسام لوحة المطوّر">
+                    <button type="button" class="admin-tab active" data-admin-tab="overview" aria-selected="true" onclick="switchAdminTab('overview',this)">الرئيسية</button>
+                    <button type="button" class="admin-tab" data-admin-tab="devices" aria-selected="false" onclick="switchAdminTab('devices',this)">الأجهزة</button>
+                    <button type="button" class="admin-tab" data-admin-tab="notifications" aria-selected="false" onclick="switchAdminTab('notifications',this)">الإشعارات</button>
+                    <button type="button" class="admin-tab" data-admin-tab="tools" aria-selected="false" onclick="switchAdminTab('tools',this)">أدوات النظام</button>
+                </div>
+
+                <section id="adminTabOverview" class="admin-tab-panel">
+                    <div class="admin-overview-banner">
+                        <div class="admin-overview-mark" aria-hidden="true">✦</div>
+                        <div><b>لوحة أَثَر التشغيلية</b><small>ملخص مباشر للبيانات التي يسمح Firebase بعرضها</small></div>
+                        <span class="admin-live-pill"><i></i> مباشر</span>
+                    </div>
+                    <div class="stat-grid admin-stats-grid">
+                        <div class="stat-card"><small>متصلون الآن</small><span id="online-users">0</span></div>
+                        <div class="stat-card"><small>أجهزة مسجّلة</small><span id="total-users">0</span></div>
+                        <div class="stat-card"><small>إجمالي التسبيحات المتزامنة</small><span id="global-tasbih">0</span></div>
+                    </div>
+                    <div class="admin-overview-grid">
+                        <article class="admin-info-card">
+                            <span class="admin-info-icon">◈</span>
+                            <div><b>الخصوصية أولًا</b><p>تُعرض معلومات تقنية متاحة للتطبيق فقط، دون موقع دقيق أو جهات اتصال أو ملفات شخصية.</p></div>
+                        </article>
+                        <article class="admin-info-card">
+                            <span class="admin-info-icon">⌁</span>
+                            <div><b>تحديث لحظي</b><p>تتحدث أرقام الأجهزة وسجل الإشعارات عند وصول تغييرات Firebase.</p></div>
+                        </article>
+                    </div>
+                </section>
+
+                <section id="adminTabDevices" class="admin-tab-panel" hidden>
+                    <div class="admin-section-head"><b>الأجهزة المتصلة</b><small>الأجهزة التي لديها جلسة نشطة حاليًا</small></div>
+                    <input type="search" id="adminDeviceSearch" class="admin-input" placeholder="ابحث باسم الجهاز أو الطراز…" oninput="filterAdminDevices()">
+                    <div class="admin-device-grid" id="active-device-list"></div>
+                    <div class="admin-section-head"><b>كل الأجهزة المسجّلة</b><small>آخر ظهور والطراز والنظام والمتصفح</small></div>
+                    <div class="admin-device-grid compact" id="unique-device-list"></div>
+                    <div class="admin-privacy-note">اللوحة لا تجمع الموقع الدقيق أو عنوان IP أو جهات الاتصال أو الملفات. قد لا يكشف المتصفح طراز الجهاز كاملًا، وعندها سيظهر «غير متاح».</div>
+                </section>
+
+                <section id="adminTabNotifications" class="admin-tab-panel" hidden>
+                    <div class="admin-section-head"><b>إرسال إشعار Push</b><small>للأجهزة التي سمحت بالإشعارات وسجّلت FCM</small></div>
+                    <input type="text" id="adminTitle" class="admin-input" maxlength="60" placeholder="عنوان الإشعار (حتى 60 حرفًا)">
+                    <textarea id="adminMsg" class="admin-input admin-textarea" maxlength="220" placeholder="نص الإشعار (حتى 220 حرفًا)"></textarea>
+                    <button class="admin-btn" onclick="sendGlobalPush()">إرسال الإشعار 📢</button>
+                    <div class="admin-section-head"><b>سجل الإشعارات</b><small>حالة الإرسال وعدد الأجهزة</small></div>
+                    <div class="device-list admin-history" id="admin-broadcast-list"></div>
+                    <div class="admin-privacy-note">الإرسال يعمل عبر Firebase Cloud Messaging. يتطلب نشر الوظيفة الموجودة في مجلد functions وتفعيل FCM للمشروع.</div>
+                </section>
+
+                <section id="adminTabTools" class="admin-tab-panel" hidden>
+                    <div class="admin-section-head"><b>فحص سلامة التطبيق</b><small>اختبارات محلية واتصال Firebase دون تعديل بيانات المستخدمين</small></div>
+                    <div class="admin-tool-grid">
+                        <button type="button" class="admin-tool-card" onclick="adminRunDiagnostics()"><span>⌁</span><b>فحص النظام</b><small>الشبكة والخدمات والإشعارات</small></button>
+                        <button type="button" class="admin-tool-card" onclick="adminExportSnapshot()"><span>⇩</span><b>تصدير تقرير</b><small>نسخة JSON من البيانات الظاهرة</small></button>
+                        <button type="button" class="admin-tool-card" onclick="refreshAdminDashboard()"><span>↻</span><b>مزامنة البيانات</b><small>إعادة تحميل إحصائيات Firebase</small></button>
+                    </div>
+                    <div id="adminSystemChecks" class="admin-system-checks" aria-live="polite"><div class="admin-privacy-note">اضغط «فحص النظام» لعرض حالة الخدمات.</div></div>
+                    <div class="admin-privacy-note">التقرير يُنشأ على جهازك فقط. لا توجد هنا أزرار لمسح حسابات أو سجلات أو بيانات مشتركة حتى لا يحدث حذف غير مقصود.</div>
+                </section>
             </section>
             <button onclick="nav('p-quran')" class="admin-close">إغلاق اللوحة</button>
         </div>
@@ -468,40 +521,41 @@
 
 <div class="font-controls" id="fControls"></div>
 
-<nav>
-    <div class="nav-item active" data-page="p-prayers" onclick="nav('p-prayers',this)">
-        <img src="https://i.postimg.cc/Y9f0hWNs/Screenshot-20260322-182200-Chrome-(1).png" class="nav-img" width="32" height="32" alt="" decoding="async">
+<nav class="athar-bottom-nav" aria-label="التنقل الرئيسي">
+    <div class="nav-item active" data-page="p-prayers" role="button" tabindex="0" onclick="nav('p-prayers',this)" aria-label="المواقيت">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6M3 10h18"/></svg>
         <span>المواقيت</span>
     </div>
-    <div class="nav-item" data-page="p-qibla" onclick="nav('p-qibla',this)">
-        <img id="navQiblaImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23D4AF37' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='24' cy='25' r='18'/%3E%3Cpath d='M24 2v4'/%3E%3Crect x='16' y='16' width='16' height='16' rx='2.5'/%3E%3Cpath d='M16 22h16M24 28v4'/%3E%3C/svg%3E" class="nav-img" width="32" height="32" alt="" decoding="async">
+    <div class="nav-item" data-page="p-qibla" role="button" tabindex="0" onclick="nav('p-qibla',this)" aria-label="القبلة">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4zM12 3v2M21 12h-2"/></svg>
         <span>القبلة</span>
     </div>
-    <div class="nav-item" data-page="p-quran" onclick="nav('p-quran',this)">
-        <img src="https://i.postimg.cc/Y9b75ffx/1774194048534-ezremove-(1).png" class="nav-img" width="32" height="32" alt="" decoding="async">
+    <div class="nav-item" data-page="p-quran" role="button" tabindex="0" onclick="nav('p-quran',this)" aria-label="المصحف">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM4 5.5V22M8 7h8M8 11h8"/></svg>
         <span>المصحف</span>
     </div>
-    <div class="nav-item" data-page="p-tafsir" onclick="nav('p-tafsir',this)">
-        <img id="navTafsirImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23D4AF37' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 11C19 8 12 8 6 10v28c6-2 13-2 18 1 5-3 12-3 18-1V10c-6-2-13-2-18 1zM24 11v28'/%3E%3C/svg%3E" class="nav-img" width="32" height="32" alt="" decoding="async">
-        <span>التفسير</span>
+    <div class="nav-item" data-page="p-duas" role="button" tabindex="0" onclick="nav('p-duas',this)" aria-label="الأذكار">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-4.8-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.2-8 11-8 11z"/><path d="M8.5 12h7"/></svg>
+        <span>الأذكار</span>
     </div>
-    <div class="nav-item" data-page="p-tasbih" onclick="nav('p-tasbih',this)">
-        <img src="https://i.postimg.cc/ZnsTdFWW/1774196135092-ezremove-(1).png" class="nav-img" width="32" height="32" alt="" decoding="async">
-        <span>المسبحة</span>
-    </div>
-    <div class="nav-item" data-page="p-hadith" onclick="nav('p-hadith',this)">
-        <img id="navHadithImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23D4AF37' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 4c1 9 12 13 12 26a12 12 0 0 1-24 0c0-6 3-10 6-13 1 5 3 7 5 7-2-6-1-13 1-20z'/%3E%3C/svg%3E" class="nav-img" width="32" height="32" alt="" decoding="async">
-        <span>الأحاديث</span>
-    </div>
-    <div class="nav-item" data-page="p-duas" onclick="nav('p-duas',this)">
-        <img src="https://i.postimg.cc/MGQp2sWf/Screenshot-20260323-011018-Chrome.png" class="nav-img" width="32" height="32" alt="" decoding="async">
-        <span>الأدعية</span>
-    </div>
-    <div class="nav-item" data-page="p-settings" onclick="nav('p-settings',this)">
-        <img src="https://i.postimg.cc/8cj2q8CP/icons8-settings-96.png" class="nav-img" width="32" height="32" alt="" decoding="async">
-        <span>الإعدادات</span>
+    <div class="nav-item" data-page="p-more" role="button" tabindex="0" onclick="openMoreMenu(this)" aria-label="المزيد">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>
+        <span>المزيد</span>
     </div>
 </nav>
+<div class="more-menu-backdrop" id="moreMenuBackdrop" hidden onclick="closeMoreMenu()">
+    <section class="more-menu-sheet" role="dialog" aria-modal="true" aria-labelledby="moreMenuTitle" onclick="event.stopPropagation()">
+        <div class="more-menu-handle"></div>
+        <div class="more-menu-head"><div><small>مساحتك اليومية</small><h2 id="moreMenuTitle">اكتشف المزيد من أَثَر</h2></div><button type="button" class="more-menu-close" onclick="closeMoreMenu()" aria-label="إغلاق">×</button></div>
+        <div class="more-menu-grid">
+            <button type="button" class="more-menu-item" onclick="nav('p-tafsir',this)"><span class="more-menu-icon">۞</span><span><b>التفسير</b><small>تدبّر معاني الآيات</small></span><i>‹</i></button>
+            <button type="button" class="more-menu-item" onclick="nav('p-tasbih',this)"><span class="more-menu-icon">◉</span><span><b>المسبحة</b><small>ورد الذكر والتسبيح</small></span><i>‹</i></button>
+            <button type="button" class="more-menu-item" onclick="nav('p-hadith',this)"><span class="more-menu-icon">❞</span><span><b>الأحاديث</b><small>مختارات نبوية</small></span><i>‹</i></button>
+            <button type="button" class="more-menu-item" onclick="nav('p-settings',this)"><span class="more-menu-icon">⚙</span><span><b>الإعدادات</b><small>خصص تجربة أَثَر</small></span><i>‹</i></button>
+        </div>
+        <div class="more-menu-foot">أَثَر • كل يوم أثر طيب</div>
+    </section>
+</div>
 <div class="plr" id="player" role="region" aria-label="مشغل التلاوة">
     <div class="plr-top">
         <button class="plr-rec" onclick="openReciterSheet()" aria-label="اختيار القارئ"><span id="plRecName">القارئ</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>

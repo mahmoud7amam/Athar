@@ -10,7 +10,7 @@ function exitFullscreen() {
 }
 
 /* ---------- التنقل بين الصفحات ---------- */
-const PAGE_TO_NAV = { 'p-reader': 'p-quran', 'p-admin': 'p-settings', 'p-iqama': 'p-prayers' };
+const PAGE_TO_NAV = { 'p-reader': 'p-quran', 'p-admin': 'p-more', 'p-iqama': 'p-prayers', 'p-tafsir': 'p-more', 'p-tasbih': 'p-more', 'p-hadith': 'p-more', 'p-settings': 'p-more' };
 let duasRendered = false;
 
 /* حساب التخزين بيعدّ مفاتيح الكاش (ممكن آلاف الآيات): نأجّله لحد ما الانتقال يخلص، ومرة كل 10 ثواني بالكتير */
@@ -24,7 +24,34 @@ function scheduleStorageInfo() {
     }, 350);
 }
 
+let moreMenuCloseTimer = 0;
+let moreMenuEscapeBound = false;
+function openMoreMenu(el) {
+    const overlay = $('moreMenuBackdrop');
+    if (!overlay) return;
+    clearTimeout(moreMenuCloseTimer);
+    overlay.hidden = false;
+    requestAnimationFrame(() => overlay.classList.add('open'));
+    document.body.classList.add('more-menu-open');
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.page === 'p-more'));
+    if (el && el.classList) el.classList.add('active');
+    if (!moreMenuEscapeBound) {
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMoreMenu(); });
+        moreMenuEscapeBound = true;
+    }
+}
+function closeMoreMenu() {
+    const overlay = $('moreMenuBackdrop');
+    if (!overlay) return;
+    clearTimeout(moreMenuCloseTimer);
+    overlay.classList.remove('open');
+    document.body.classList.remove('more-menu-open');
+    moreMenuCloseTimer = setTimeout(() => { overlay.hidden = true; }, 220);
+}
+
 function nav(id, el, keepScroll) {
+    if (id === 'p-more') { openMoreMenu(el); return; }
+    closeMoreMenu();
     const scroller = $('mainScroll');
     const cur = document.querySelector('.page.active');
     if (cur) scrollMem[cur.id] = scroller.scrollTop;
@@ -116,8 +143,15 @@ const SCRUB_DWELL_MS = 140;      // وقت الوقوف على تبويب قبل
 const SCRUB_MOVE_PX = 8;         // أقل حركة تتحسب سحب (عشان الضغطة العادية ما تتأثرش)
 function initNavScrub() {
     const bar = document.querySelector('nav');
-    if (!bar || !window.PointerEvent) return;
+    if (!bar) return;
     const items = Array.from(bar.querySelectorAll('.nav-item'));
+    items.forEach(item => item.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        if (item.dataset.page === 'p-more') openMoreMenu(item);
+        else nav(item.dataset.page, item);
+    }));
+    if (!window.PointerEvent) return;
     let rects = null, pid = null, startX = 0, moved = false, hover = null, dwellTimer = 0, swallowClick = false;
 
     const measure = () => { rects = items.map(el => el.getBoundingClientRect()); };

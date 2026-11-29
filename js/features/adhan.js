@@ -23,7 +23,7 @@ function adAudio() {
                     const ov = $('adhanOv'); if (ov) ov.classList.add('voice-only');
                     prayerCheckOpen();
                 } else adhanClose();
-            }, 5000);
+            }, 10000);
         });
         a.addEventListener('pause', () => { if (!a.ended) { AD.playing = false; adUI(); } });
         a.addEventListener('play', () => { AD.playing = true; AD.ended = false; adUI(); });
@@ -32,6 +32,7 @@ function adAudio() {
     }
     return AD.audio;
 }
+// تُغلق شاشة الأذان بعد 10 ثوانٍ من انتهاء الصوت، مع إبقاء مسار تأكيد الصلاة عند تفعيل القفل.
 // الملف بيتحفظ في الكاش عشان الأذان يشتغل بدون إنترنت
 async function adhanEnsureCached() {
     try {
@@ -94,7 +95,7 @@ function adNativeMode(k) {
     AD.native = true; AD.playing = true; AD.ended = false; clearTimeout(AD.nt);
     AD.nt = setTimeout(adNativeEnd, 235000); adUI();
 }
-function adNativeEnd() { clearTimeout(AD.nt); AD.playing = false; AD.ended = true; adUI(); clearTimeout(AD.closeT); AD.closeT = setTimeout(adhanClose, 5000); }
+function adNativeEnd() { clearTimeout(AD.nt); AD.playing = false; AD.ended = true; adUI(); clearTimeout(AD.closeT); AD.closeT = setTimeout(adhanClose, 10000); }
 // إيقاف فوري من أزرار التحكم أو مفاتيح الصوت، سواء كان الصوت من الويب أو خدمة APK.
 function adhanStopFromControl() {
     clearTimeout(AD.nt);
