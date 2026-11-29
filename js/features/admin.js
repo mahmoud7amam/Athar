@@ -4,6 +4,7 @@ let adminUnlocked = false;
 let adminDeviceCache = { online: {}, devices: {} };
 let adminBroadcastAttached = false;
 let adminHeartbeatTimer = null;
+let adminBroadcastCache = {};
 
 async function ensureAtharUserSession() {
     if (!auth) return null;
@@ -49,6 +50,7 @@ async function loginDeveloper() {
         $('adminDashboard').hidden = false;
         $('adminWelcome').textContent = 'تم تسجيل الدخول • ' + (result.user.email || 'المطوّر');
         $('adminHealth').textContent = 'تم التحقق من هوية المطوّر. جارٍ تحميل بيانات الأجهزة…';
+        switchAdminTab('overview');
         adminAttached = false; adminBroadcastAttached = false;
         setupAdminTracking();
         attachAdminStats();
@@ -123,7 +125,8 @@ function attachAdminStats() {
     adminAttached = true;
     database.ref('app_stats/online_users').on('value', snapshot => {
         adminDeviceCache.online = snapshot.val() || {};
-        $('online-users').textContent = Object.keys(adminDeviceCache.online).length;
+        $('online-users').textContent = Object.keys(adminDeviceCache.online).length.toLocaleString('ar-EG');
+        adminSetLastSync();
         renderAdminDeviceLists();
         $('adminHealth').textContent = 'متصل بقاعدة البيانات • يتم تحديث الأجهزة مباشرة.';
     }, error => { $('adminHealth').textContent = 'رفضت قواعد Firebase قراءة بيانات الأجهزة: ' + error.message; });
@@ -132,6 +135,7 @@ function attachAdminStats() {
         $('total-users').textContent = Object.keys(adminDeviceCache.devices).length;
         const totalTasbih = Object.values(adminDeviceCache.devices).reduce((sum, d) => sum + Math.max(0, Number(d && d.tasbihTotal || 0)), 0);
         $('global-tasbih').textContent = totalTasbih.toLocaleString('ar-EG');
+        adminSetLastSync();
         renderAdminDeviceLists();
     }, error => { $('adminHealth').textContent = 'تعذّرت قراءة الأجهزة المسجّلة: ' + error.message; });
     if (!adminBroadcastAttached) {
@@ -177,6 +181,8 @@ function refreshAdminDashboard() {
 
 function renderAdminBroadcasts(snapshot) {
     const data = snapshot && snapshot.val() || {};
+    adminBroadcastCache = data;
+    adminSetLastSync();
     const rows = Object.values(data).sort((a,b) => Number(b.createdAt||0)-Number(a.createdAt||0));
     $('admin-broadcast-list').innerHTML = rows.length ? rows.map(item => {
         const status = item.status === 'sent' ? `تم الإرسال إلى ${Number(item.sentCount||0).toLocaleString('ar-EG')} جهاز` : item.status === 'partial' ? `إرسال جزئي • نجح ${Number(item.sentCount||0)} / فشل ${Number(item.failedCount||0)}` : item.status === 'failed' ? 'تعذّر الإرسال' : 'قيد الإرسال…';
@@ -198,5 +204,95 @@ async function sendGlobalPush() {
     } catch (error) {
         toast('فشل إرسال الإشعار: تحقق من صلاحيات Firebase ونشر Cloud Function.');
         console.warn('Admin broadcast error:', error);
+    }
+}
+
+
+/* ---------- أدوات لوحة المطوّر ---------- */
+function adminSetLastSync() {
+    const el = $('adminLastSync');
+    if (el) el.textContent = 'آخر مزامنة: ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+}
+
+function switchAdminTab(tab, button) {
+    if (!adminUnlocked) return;
+    const allowed = ['overview', 'devices', 'notifications', 'tools'];
+    if (!allowed.includes(tab)) return;
+    allowed.forEach(key => {
+        const panel = $('adminTab' + key.charAt(0).toUpperCase() + key.slice(1));
+        if (panel) panel.hidden = key !== tab;
+    });
+    document.querySelectorAll('[data-admin-tab]').forEach(item => {
+        const active = item.dataset.adminTab === tab;
+        item.classList.toggle('active', active);
+        item.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (tab === 'tools') adminRunDiagnostics();
+}
+
+async function adminRunDiagnostics() {
+    if (!adminUnlocked || !adminIsAllowed()) return;
+    const host = $('adminSystemChecks');
+    if (!host) return;
+    host.innerHTML = '<div class="admin-check-loading">جارٍ فحص الخدمات…</div>';
+    const checks = [
+        { label: 'اتصال الإنترنت', ok: navigator.onLine, detail: navigator.onLine ? 'الجهاز متصل بالشبكة' : 'لا يوجد اتصال حاليًا' },
+        { label: 'جلسة المطوّر', ok: adminIsAllowed(), detail: adminIsAllowed() ? 'تم التحقق من UID المصرّح به' : 'الجلسة غير مخوّلة' },
+        { label: 'Firebase Authentication', ok: !!(auth && auth.currentUser), detail: auth && auth.currentUser ? 'جلسة Firebase نشطة' : 'لا توجد جلسة Firebase' },
+        { label: 'Realtime Database', ok: !!database, detail: database ? 'تم تهيئة عميل قاعدة البيانات' : 'عميل قاعدة البيانات غير متاح' },
+        { label: 'Service Worker', ok: 'serviceWorker' in navigator, detail: 'serviceWorker' in navigator ? (navigator.serviceWorker.controller ? 'التطبيق يعمل تحت تحكم Service Worker' : 'مدعوم، ولم يتم التحكم في الصفحة بعد') : 'غير مدعوم في هذا المتصفح' },
+        { label: 'الإشعارات', ok: typeof Notification !== 'undefined' && Notification.permission === 'granted', detail: typeof Notification === 'undefined' ? 'غير مدعوم' : 'حالة الإذن: ' + Notification.permission }
+    ];
+    if (database) {
+        try {
+            const snap = await database.ref('.info/connected').once('value');
+            const connected = !!snap.val();
+            checks.push({ label: 'اتصال Firebase الفعلي', ok: connected, detail: connected ? 'قاعدة البيانات متصلة الآن' : 'عميل Firebase غير متصل' });
+        } catch (error) {
+            checks.push({ label: 'اتصال Firebase الفعلي', ok: false, detail: 'تعذر قراءة حالة الاتصال' });
+        }
+    }
+    try {
+        const keys = 'caches' in window ? await caches.keys() : [];
+        checks.push({ label: 'التخزين المؤقت', ok: keys.length > 0, detail: keys.length ? keys.length.toLocaleString('ar-EG') + ' مخزن مؤقت متاح' : 'لا توجد مخازن Cache متاحة' });
+    } catch (error) {
+        checks.push({ label: 'التخزين المؤقت', ok: false, detail: 'تعذر فحص Cache Storage' });
+    }
+    host.innerHTML = checks.map(check => `
+        <div class="admin-check-row">
+            <span class="admin-check-state ${check.ok ? 'ok' : 'warn'}">${check.ok ? '✓' : '!'}</span>
+            <div><b>${esc(check.label)}</b><small>${esc(check.detail)}</small></div>
+        </div>`).join('');
+    adminSetLastSync();
+}
+
+function adminExportSnapshot() {
+    if (!adminUnlocked || !adminIsAllowed()) return toast('سجّل دخول حساب المطوّر المصرّح به أولًا');
+    const payload = {
+        app: 'أَثَر',
+        exportedAt: new Date().toISOString(),
+        metrics: {
+            onlineUsers: Object.keys(adminDeviceCache.online || {}).length,
+            registeredDevices: Object.keys(adminDeviceCache.devices || {}).length,
+            tasbihTotal: Object.values(adminDeviceCache.devices || {}).reduce((sum, item) => sum + Math.max(0, Number(item && item.tasbihTotal || 0)), 0)
+        },
+        onlineDevices: adminDeviceCache.online || {},
+        registeredDevices: adminDeviceCache.devices || {},
+        recentBroadcasts: adminBroadcastCache || {}
+    };
+    try {
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'athar-admin-report-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        toast('تم تجهيز تقرير JSON على جهازك');
+    } catch (error) {
+        console.warn('Admin export failed:', error);
+        toast('تعذر إنشاء التقرير على هذا الجهاز');
     }
 }
