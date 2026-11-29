@@ -1,44 +1,66 @@
 plugins { id 'com.android.application' }
 
-// التوقيع: متغيّرات بيئة (الـ workflow بيملاها من GitHub Secrets). لو مش موجودة بيطلع APK/AAB غير موقّع.
-def ksPath = System.getenv("KEYSTORE_PATH")
+/*
+ * Release signing:
+ * - Local: android/keystore.properties (ignored by Git).
+ * - CI: environment variables injected from GitHub repository secrets.
+ * Release packaging is blocked when the key or credentials are missing.
+ */
+def signingProperties = new java.util.Properties()
+def signingPropertiesFile = rootProject.file("keystore.properties")
+if (signingPropertiesFile.exists()) {
+    signingPropertiesFile.withInputStream { signingProperties.load(it) }
+}
+def signingValue = { String envName, String propertyName ->
+    def value = System.getenv(envName)
+    if (value == null || value.trim().isEmpty()) value = signingProperties.getProperty(propertyName)
+    return value == null ? null : value.trim()
+}
+def releaseStorePath = signingValue("KEYSTORE_PATH", "storeFile")
+def releaseStorePassword = signingValue("KEYSTORE_PASSWORD", "storePassword")
+def releaseKeyAlias = signingValue("KEY_ALIAS", "keyAlias")
+def releaseKeyPassword = signingValue("KEY_PASSWORD", "keyPassword")
+File releaseKeystoreFile = null
+if (releaseStorePath) {
+    File candidate = new File(releaseStorePath)
+    releaseKeystoreFile = candidate.isAbsolute() ? candidate : new File(projectDir, releaseStorePath)
+}
+def releaseSigningReady = releaseKeystoreFile != null &&
+        releaseKeystoreFile.isFile() &&
+        releaseStorePassword && releaseKeyAlias && releaseKeyPassword
 
 android {
-    namespace 'com.atharqurani.app'          // حزمة كود جافا + R
+    namespace 'com.atharqurani.app'
     compileSdk 36
-
     defaultConfig {
-        applicationId "app.vercel.athar_silk.twa"   // نفس حزمة تطبيق جوجل بلاي (عشان يتحدّث فوقه)
+        applicationId "app.vercel.athar_silk.twa"
         minSdk 21
         targetSdk 36
-        versionCode 17                              // لازم يكون أكبر من آخر نسخة مرفوعة في Play Console
-        versionName "2.5.0"
-        // نحتفظ باللغتين العربية والإنجليزية فقط من موارد المكتبات (بتوفّر حجم من غير ما نحذف أي ميزة)
+        versionCode 18
+        versionName "2.5.1"
         resConfigs "ar", "en"
     }
-
     signingConfigs {
         release {
-            if (ksPath) {
-                storeFile file(ksPath)
-                storePassword System.getenv("KEYSTORE_PASSWORD")
-                keyAlias System.getenv("KEY_ALIAS")
-                keyPassword System.getenv("KEY_PASSWORD")
+            if (releaseSigningReady) {
+                storeFile releaseKeystoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
             }
         }
     }
     buildTypes {
         release {
-            if (ksPath) signingConfig signingConfigs.release
-            // R8: تصغير الكود وإزالة الكلاسات غير المستخدمة + تقليص الموارد غير المستخدمة
+            if (releaseSigningReady) signingConfig signingConfigs.release
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             debuggable false
+            jniDebuggable false
             crunchPngs true
         }
     }
-    // ملفات ميتاداتا زايدة داخل الـ APK (آمنة تماماً)
     packaging {
         resources {
             excludes += ['/META-INF/{AL2.0,LGPL2.1}', '/META-INF/*.version', '/DebugProbesKt.bin']
@@ -49,13 +71,29 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
-
-// منع تكرار كلاسات Kotlin (kotlin-stdlib-jdk7/jdk8 بقوا جوه stdlib من Kotlin 1.8)
+tasks.register("verifyReleaseSigning") {
+    group = "verification"
+    description = "Checks that the private release keystore and all credentials are available."
+    doLast {
+        if (!releaseSigningReady) {
+            throw new GradleException(
+                "Release signing is required. Create android/keystore.properties from " +
+                "android/keystore.properties.example, or configure the four GitHub Actions secrets. " +
+                "Never commit the keystore or passwords."
+            )
+        }
+    }
+}
+tasks.configureEach {
+    if ((name.startsWith("assemble") || name.startsWith("bundle") || name.startsWith("package")) &&
+            name.toLowerCase(java.util.Locale.ROOT).contains("release")) {
+        dependsOn("verifyReleaseSigning")
+    }
+}
 configurations.all {
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
 }
-
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
