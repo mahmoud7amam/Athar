@@ -23,7 +23,7 @@ function khatmaPlanMetrics() {
     const completed = Math.max(0, Math.min(KHATMA_TOTAL_PAGES, Number(khatmaPlan.completedPages) || 0));
     const days = Math.max(1, Math.min(KHATMA_TOTAL_PAGES, Number(khatmaPlan.days) || 30));
     const day = khatmaPlan.mode === 'days'
-        ? Math.min(days, Math.floor(completed * days / KHATMA_TOTAL_PAGES) + 1)
+        ? Math.min(days, Math.floor((completed + 1) * days / KHATMA_TOTAL_PAGES) + 1)
         : Math.min(Math.ceil(KHATMA_TOTAL_PAGES / pagesPerDay), Math.floor(completed / pagesPerDay) + 1);
     const startPage = khatmaPlan.mode === 'days'
         ? Math.max(completed + 1, Math.floor((day - 1) * KHATMA_TOTAL_PAGES / days) + 1)
