@@ -15,7 +15,7 @@
     </queries>
 
     <!-- الأذان الأصلي: يشتغل والتطبيق مقفول / الشاشة مطفية / بدون نت -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <!-- يطلبه التطبيق بموافقة المستخدم على Android 12+؛ مع fallback إن لم يُمنح -->\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
