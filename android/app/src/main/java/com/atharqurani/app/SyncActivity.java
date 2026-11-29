@@ -113,5 +113,8 @@ public class SyncActivity extends Activity {
     }
 
     @Override
-    protected void onActivityResult(int code, int result, Intent data) {\n        if (code == RC_EXACT_ALARM) AdhanScheduler.schedule(this);\n        next();\n    }
+    protected void onActivityResult(int code, int result, Intent data) {
+        if (code == RC_EXACT_ALARM) AdhanScheduler.schedule(this);
+        next();
+    }
 }
