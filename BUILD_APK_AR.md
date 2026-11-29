@@ -1,37 +1,33 @@
-# بناء APK لأَثَر عبر GitHub Actions
+# بناء نسخة أَثَر التجريبية ونسخة Release الموقّعة
 
-هذه الحزمة تحتوي على مصدر الموقع ومشروع Android. لا تحتوي على APK مبني مسبقًا.
+المشروع يحتوي على واجهة PWA ومشروع Android TWA. ملف Debug مخصص للاختبار فقط، وليس للنشر في Google Play.
 
-## رفع المشروع إلى GitHub
+## متطلبات البناء
+- Android Gradle Plugin 8.9.1 وGradle 8.11.1.
+- JDK 17 وAndroid SDK Platform 36 وBuild Tools 36.0.0.
+- `applicationId`: `app.vercel.athar_silk.twa`.
+- Release: `debuggable false` مع R8 و`shrinkResources` مفعّلين.
+- الإصدار الحالي: `versionCode 18` و`versionName 2.5.1`. تأكد أن آخر رقم في Play Console أقل من 18.
 
-1. فك ضغط `Athar-main` على الكمبيوتر.
-2. ارفع محتويات المجلد إلى المستودع الصحيح في GitHub، وليس ملف ZIP نفسه فقط.
-3. تأكد أن مجلد `.github/workflows` مرفوع كما هو.
-4. إذا كان المستودع متصلًا بمشروع Vercel، سيُنشر الموقع تلقائيًا عند الدفع إلى الفرع المتصل. تأكد أن إعدادات Vercel تشير إلى مجلد المشروع الصحيح.
+## مفتاح التوقيع
+**استخدم ملف التوقيع الأصلي إذا كان هذا التطبيق قد نُشر من قبل.** لا تنشئ مفتاحًا جديدًا عشوائيًا؛ سيمنع تحديث التطبيق المنشور. عند استخدام Play App Signing، استعمل Upload key للرفع، وتأكد أن بصمة App Signing certificate الصحيحة موجودة في assetlinks.
 
-## استخراج APK التجريبي
+لا ترفع ملف `.jks` أو كلمات المرور إلى GitHub أو داخل ZIP.
 
-1. افتح المستودع في GitHub ثم تبويب **Actions**.
-2. اختر سير العمل **Build Android (APK + AAB) with native adhan**.
-3. اضغط **Run workflow** واختر الفرع الذي رفعت عليه الملفات.
-4. بعد نجاح التشغيل، افتح نتيجة التشغيل ونزّل Artifact باسم `athar-android`.
-5. داخل الملف ستجد `app-debug.apk` للتجربة. هذا ملف Debug وليس إصدار المتجر النهائي.
+### Android Studio
+1. ضع المفتاح الأصلي في `android/athar-upload-key.jks` (أو عدّل المسار).
+2. انسخ `android/keystore.properties.example` إلى `android/keystore.properties`.
+3. املأ `storeFile` و`storePassword` و`keyAlias` و`keyPassword` محليًا. المسار الافتراضي `../athar-upload-key.jks` محسوب من `android/app`.
+4. افتح مجلد `android` في Android Studio واعمل Sync ثم ابنِ `bundleRelease` أو `assembleRelease`.
+5. Gradle يفشل عمدًا إذا غابت بيانات التوقيع؛ لن ينتج Release غير موقّع.
 
-## إنشاء إصدار Release للنشر
+### GitHub Actions
+أضف الأسرار `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` من Settings → Secrets and variables → Actions.
+سيبني CI نسخة Debug للاختبار على كل PR. يبني APK وAAB Release موقّعين فقط إذا وُجدت الأسرار الصحيحة، ويتحقق من التوقيع ومن `debuggable=false`.
 
-يجب إعداد GitHub Actions Secrets التالية باستخدام ملف التوقيع الأصلي للتطبيق، إذا كان المطلوب تحديث التطبيق المنشور حاليًا:
-
-- `ANDROID_KEYSTORE_B64`: ملف keystore الأصلي مشفرًا بصيغة Base64.
-- `ANDROID_KEYSTORE_PASSWORD`: كلمة مرور keystore.
-- `ANDROID_KEY_ALIAS`: اسم المفتاح.
-- `ANDROID_KEY_PASSWORD`: كلمة مرور المفتاح.
-
-بعدها أعد تشغيل Workflow؛ عند توفر الأسرار سيبني `APK Release` و`AAB` موقّعين. لا ترفع ملف keystore أو كلمات المرور داخل المستودع أو ZIP. يجب أن يكون `applicationId` مطابقًا للتطبيق المنشور، وأن تكون `versionCode` أعلى من آخر نسخة رفعتها إلى Play Console.
-
-## ملاحظة Android Studio
-
-المشروع يستخدم Gradle 8.11.1 وAndroid Gradle Plugin 8.9.1، لكن ملفات Gradle Wrapper (`gradlew` و`gradlew.bat` و`gradle-wrapper.jar`) غير مضمّنة في هذه الحزمة. سير العمل على GitHub يثبّت Gradle بنفسه؛ لذلك هو المسار المهيأ للبناء الآن. للبناء محليًا من Android Studio، يجب توفير Gradle 8.11.1 محليًا وضبط Android SDK 36 وBuild Tools 36.0.0.
-
-## الإشعارات ولوحة المطوّر
-
-إعداد Firebase منفصل عن بناء APK. اتبع `ADMIN_SETUP_AR.md` لإنشاء Web App في Firebase، وتفعيل Authentication، ونشر قواعد Realtime Database ووظيفة Cloud Functions. قبل هذه الخطوات، لوحة المطوّر وإشعارات Push ليست خدمة منشورة بعد.
+## قبل النشر
+- تأكد من أن `versionCode 18` أعلى من آخر نسخة في Play Console.
+- طابق بصمة شهادة التطبيق في `.well-known/assetlinks.json` مع Play Console → App integrity.
+- راجع إقرار `USE_FULL_SCREEN_INTENT`؛ Android 14+ يتطلب موافقة المستخدم إذا لم يكن التطبيق مؤهلًا تلقائيًا.
+- اختبر الأذان والقبلة والإشعارات والميكروفون والعمل دون اتصال على جهاز فعلي. فحوصات CI لا تستبدل ذلك.
+- ملفات Gradle Wrapper غير مضمنة؛ GitHub Actions يثبت Gradle 8.11.1 أثناء البناء.
