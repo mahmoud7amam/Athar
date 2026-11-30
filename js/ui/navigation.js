@@ -53,7 +53,7 @@ function nav(id, el, keepScroll) {
         if (aOpen || !aud.paused) stopAudio();      // كان بيتنادى مع كل تنقّل حتى والصوت مقفول (~10ms كل مرة)
         scroller.scrollTop = scrollMem[id] || 0;
     }
-    if (id === 'p-quran' && typeof renderKhatmaPlan === 'function') renderKhatmaPlan();
+    if (id === 'p-khatma' && typeof renderKhatmaPlan === 'function') renderKhatmaPlan();
     if (id === 'p-tasbih') updateTasbihUI();
     if (id === 'p-duas' && !duasRendered) { renderDuasList(); duasRendered = true; }
     if (id === 'p-admin') attachAdminStats();

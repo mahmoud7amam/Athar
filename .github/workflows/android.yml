@@ -113,7 +113,7 @@ jobs:
           "$APKSIGNER" verify --verbose "$APK"
           jarsigner -verify "$AAB" >/dev/null
           BADGING="$("$AAPT" dump badging "$APK")"
-          echo "$BADGING" | grep -F "package: name='app.vercel.athar_silk.twa' versionCode='18' versionName='2.5.1'"
+          echo "$BADGING" | grep -F "package: name='app.vercel.athar_silk.twa' versionCode='19' versionName='2.5.2'"
           test -n "$ANALYZER"
           DEBUGGABLE="$("$ANALYZER" manifest debuggable "$APK" | tr -d '\r')"
           if [ "$DEBUGGABLE" != "false" ]; then

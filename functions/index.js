@@ -17,6 +17,7 @@ exports.sendAdminBroadcast = onValueCreated({
   const db = getDatabase();
   const ref = db.ref(`/admin_broadcasts/${event.params.broadcastId}`);
   try {
+    await ref.update({ status: 'processing', startedAt: Date.now() });
     const item = event.data.val() || {};
     const title = String(item.title || '').trim().slice(0, 60);
     const body = String(item.body || '').trim().slice(0, 220);
@@ -36,7 +37,7 @@ exports.sendAdminBroadcast = onValueCreated({
     });
     const records = Array.from(tokenOwners.entries()).map(([token, uids]) => ({ token, uids }));
     if (!records.length) {
-      await ref.update({ status: 'sent', sentCount: 0, failedCount: 0, note: 'no_registered_tokens', completedAt: Date.now() });
+      await ref.update({ status: 'failed', error: 'no_registered_tokens', sentCount: 0, failedCount: 0, completedAt: Date.now() });
       return;
     }
 

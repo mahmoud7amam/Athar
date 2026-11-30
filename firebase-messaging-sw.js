@@ -1,5 +1,5 @@
 /* أَثَر — Service Worker موحّد: كاش للتطبيق + إشعارات Firebase (بدون أي إعلانات) */
-const VERSION = 'athar-v20';
+const VERSION = 'athar-v21';
 const SHELL_CACHE = VERSION + '-shell';
 const RUNTIME_CACHE = VERSION + '-runtime';
 const TAFSIR_CACHE = 'tafsir-cache-v1';
@@ -33,6 +33,7 @@ const APP_ASSETS = [
   './css/nav-glass.css',
   './css/experience-glass.css',
   './css/perf.css',
+  './css/quran-layout.css',
   './js/config.js',
   './js/core/utils.js',
   './js/core/firebase.js',

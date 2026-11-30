@@ -4,7 +4,7 @@
 
 ## 1) تفعيل تسجيل الدخول الآمن
 
-من Project settings → General تأكد أن لديك **Firebase Web App** لهذا المشروع. إعداد `firebaseConfig` في `js/config.js` وتهيئة Service Worker يجب أن يستخدما بيانات تطبيق الويب (خصوصًا `appId` من نوع `web` و`authDomain`) مع نفس `projectId` و`messagingSenderId`. قيمة `appId` الحالية داخل المشروع ظاهرة بصيغة Android، لذا راجعها قبل اختبار تسجيل الدخول وFCM.
+من Project settings → General تأكد أن لديك **Firebase Web App** لهذا المشروع. إعداد `firebaseConfig` في `js/config.js` وتهيئة Service Worker يجب أن يستخدما بيانات تطبيق الويب (خصوصًا `appId` بصيغة `web` و`authDomain`) مع نفس `projectId` و`messagingSenderId`. قيمة `appId` الحالية في المشروع بصيغة Web، ويجب أن تطابق بيانات تطبيق الويب المسجل في Firebase.
 
 1. افتح Firebase Console ثم مشروع `gootff-dcc2a`.
 2. Authentication → Sign-in method: فعّل **Anonymous** و **Email/Password**. Anonymous مطلوب لتسجيل كل جهاز بصلاحية كتابة سجله فقط.
@@ -26,13 +26,21 @@ firebase deploy --only database
 
 ## 2) نشر الإشعارات الحقيقية
 
-الإرسال الآن يستخدم Firebase Cloud Messaging عبر Cloud Function، وليس مجرد كتابة رسالة في قاعدة البيانات. تحتاج تهيئة Firebase CLI ثم تنفيذ:
+الإرسال يستخدم Firebase Cloud Messaging عبر Cloud Function باسم `sendAdminBroadcast`. كتابة الطلب في قاعدة البيانات وحدها لا ترسل إشعارًا؛ يجب نشر الوظيفة الخلفية.
 
+**النشر التلقائي من GitHub (المفضل):**
+1. ينشئ مسؤول مشروع Firebase حساب خدمة مخصصًا للنشر بصلاحيات Google Cloud المطلوبة.
+2. يضيف محتوى ملف JSON لحساب الخدمة كـ GitHub Actions Repository Secret باسم `FIREBASE_SERVICE_ACCOUNT` داخل Settings → Secrets and variables → Actions. لا ترفع الملف إلى المستودع ولا ترسله في المحادثات.
+3. بعد دمج تغييرات مجلد `functions` إلى `main`، افتح Actions → Deploy Firebase Functions وتأكد من اكتمال التشغيل باللون الأخضر. ويمكن تشغيله يدويًا من Run workflow.
+
+**النشر اليدوي من جهاز موثوق** (بواسطة مسؤول المشروع):
 ```bash
-firebase deploy --only functions
+firebase login
+firebase use gootff-dcc2
+firebase deploy --only functions --project gootff-dcc2
 ```
 
-قد يطلب Firebase إعداد الفوترة/Blaze لتشغيل Cloud Functions بحسب سياسة المشروع والمنطقة. لا تضف ملف Service Account JSON إلى المستودع أو التطبيق.
+قد يتطلب نشر Cloud Functions تفعيل خطة الفوترة المناسبة في Firebase/Google Cloud. لا تضع ملف Service Account JSON أو أي مفتاح خاص داخل التطبيق أو المستودع.
 
 ## 3) استقبال الإشعارات على الأجهزة
 
@@ -57,4 +65,4 @@ firebase deploy --only functions
 
 ## ما الذي لم يتم التحقق منه؟
 
-لم يتم نشر Firebase Rules أو Cloud Functions من هنا، ولم يتم تنفيذ إرسال Push حقيقي أو اختبار التطبيق على جهاز فعلي. يلزم تنفيذ خطوات Firebase أعلاه ثم تجربة جهازين: واحد للمطوّر وواحد لاستقبال الإشعار.
+النشر الفعلي لـ Cloud Functions لا يُعد مكتملًا حتى ينجح تشغيل `Deploy Firebase Functions` في GitHub Actions أو يتم تنفيذ أمر Firebase CLI يدويًا. كما يجب تجربة إرسال Push حقيقي على جهازين: واحد للمطوّر وواحد للاستقبال. نجاح FCM يعني قبول الرسالة من الخدمة، وليس ضمان ظهورها أو قراءتها على الهاتف.
