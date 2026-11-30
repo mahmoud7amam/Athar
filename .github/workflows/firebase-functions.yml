@@ -56,7 +56,7 @@ jobs:
         run: npm install --global firebase-tools
       - name: Deploy Firebase Cloud Functions
         if: steps.credential.outputs.available == 'true'
-        run: firebase deploy --only functions --project gootff-dcc2 --non-interactive
+        run: firebase deploy --only functions --project gootff-dcc2a --non-interactive
       - name: Report successful deployment
         if: steps.credential.outputs.available == 'true'
         run: |
