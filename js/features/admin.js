@@ -185,7 +185,22 @@ function renderAdminBroadcasts(snapshot) {
     adminSetLastSync();
     const rows = Object.values(data).sort((a,b) => Number(b.createdAt||0)-Number(a.createdAt||0));
     $('admin-broadcast-list').innerHTML = rows.length ? rows.map(item => {
-        const status = item.status === 'sent' ? `تم الإرسال إلى ${Number(item.sentCount||0).toLocaleString('ar-EG')} جهاز` : item.status === 'partial' ? `إرسال جزئي • نجح ${Number(item.sentCount||0)} / فشل ${Number(item.failedCount||0)}` : item.status === 'failed' ? 'تعذّر الإرسال' : 'قيد الإرسال…';
+        let status = 'حالة غير معروفة';
+        if (item.status === 'sent' && Number(item.sentCount || 0) > 0) {
+            status = `قبلت خدمة FCM الإرسال إلى ${Number(item.sentCount).toLocaleString('ar-EG')} جهاز`;
+        } else if (item.status === 'sent') {
+            status = 'لا توجد أجهزة مسجّلة لاستقبال الإشعارات';
+        } else if (item.status === 'partial') {
+            status = `إرسال جزئي • قُبل ${Number(item.sentCount||0)} / تعذّر ${Number(item.failedCount||0)}`;
+        } else if (item.status === 'failed' && item.error === 'no_registered_tokens') {
+            status = 'لم يُرسل: لا توجد أجهزة لديها رمز إشعارات FCM';
+        } else if (item.status === 'failed') {
+            status = 'تعذّر الإرسال' + (item.error ? ` • ${item.error}` : '');
+        } else if (item.status === 'processing') {
+            status = 'خدمة الإرسال بدأت معالجة الطلب…';
+        } else if (item.status === 'queued') {
+            status = 'في انتظار خدمة الإرسال • لو استمرت الحالة، انشر Cloud Function من Firebase';
+        }
         return `<div class="device-item"><b>${esc(item.title || 'إشعار')}</b><span>${esc(new Date(item.createdAt||0).toLocaleString('ar-EG'))} • ${esc(status)}</span></div>`;
     }).join('') : '<div class="admin-privacy-note">لا توجد إشعارات مرسلة بعد.</div>';
 }
@@ -200,7 +215,7 @@ async function sendGlobalPush() {
         const ref = database.ref('admin_broadcasts').push();
         await ref.set({ title, body: msg, createdAt: Date.now(), status: 'queued', requestedBy: auth.currentUser.uid });
         $('adminTitle').value = ''; $('adminMsg').value = '';
-        toast('تم تسليم الإشعار لخدمة الإرسال. راجع حالة التوصيل في السجل.');
+        toast('تم تسجيل طلب الإرسال. راجع سجل الإشعارات لمعرفة النتيجة الفعلية.');
     } catch (error) {
         toast('فشل إرسال الإشعار: تحقق من صلاحيات Firebase ونشر Cloud Function.');
         console.warn('Admin broadcast error:', error);
@@ -250,6 +265,14 @@ async function adminRunDiagnostics() {
             checks.push({ label: 'اتصال Firebase الفعلي', ok: connected, detail: connected ? 'قاعدة البيانات متصلة الآن' : 'عميل Firebase غير متصل' });
         } catch (error) {
             checks.push({ label: 'اتصال Firebase الفعلي', ok: false, detail: 'تعذر قراءة حالة الاتصال' });
+        }
+        try {
+            const tokenSnap = await database.ref('fcm_tokens').once('value');
+            let tokenCount = 0;
+            tokenSnap.forEach(child => { const value = child.val() || {}; if (typeof value.token === 'string' && value.token.length > 20) tokenCount++; });
+            checks.push({ label: 'أجهزة مسجّلة للإشعارات', ok: tokenCount > 0, detail: tokenCount.toLocaleString('ar-EG') + ' جهاز لديه رمز FCM' });
+        } catch (error) {
+            checks.push({ label: 'أجهزة مسجّلة للإشعارات', ok: false, detail: 'تعذّر قراءة رموز FCM بحساب المطوّر' });
         }
     }
     try {
