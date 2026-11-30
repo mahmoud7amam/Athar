@@ -84,7 +84,7 @@ public class AdhanService extends Service {
         PendingIntent stopPi = PendingIntent.getBroadcast(c, 7200, new Intent(c, AdhanReceiver.class).setAction(AdhanScheduler.ACTION_STOP), pf);
 
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
-        b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        b.setSmallIcon(R.drawable.ic_stat_athar)
                 .setContentTitle("🕌 صلاة " + name + " الآن")
                 .setContentText("حان الآن موعد صلاة " + name + (city.length() > 0 ? " حسب توقيت " + city : ""))
                 .setContentIntent(uiPi)
