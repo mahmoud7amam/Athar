@@ -51,6 +51,7 @@
     <link rel="stylesheet" href="css/nav-glass.css">
     <link rel="stylesheet" href="css/experience-glass.css">
     <link rel="stylesheet" href="css/perf.css">
+    <link rel="stylesheet" href="css/quran-layout.css">
 </head>
 <body>
 
@@ -325,6 +326,65 @@
             <div class="gph-emblem" aria-hidden="true">۞</div>
             <div class="gph-copy"><small>نورٌ وهدى</small><h2>المصحف الشريف</h2><p>اقرأ وابحث وتنقّل بين السور والآيات بسهولة</p></div>
         </div>
+        <section class="quran-tools-panel" aria-labelledby="quranToolsTitle">
+            <div class="quran-tools-heading">
+                <div><small>مكتبتك القرآنية</small><h3 id="quranToolsTitle">القرآن معك أينما كنت</h3></div>
+                <span aria-hidden="true">۞</span>
+            </div>
+            <article class="quran-tool-card">
+                <div class="quran-tool-top">
+                    <span class="quran-tool-icon" aria-hidden="true">📖</span>
+                    <div><b>المصحف بدون إنترنت</b><small>احفظ صفحات القرآن على جهازك للقراءة دون اتصال</small></div>
+                </div>
+                <button class="download-btn" id="dlBtn" onclick="downloadQuranOffline(false)">
+                    <span id="dlText">📥 تنزيل المصحف كاملاً للاستخدام بدون إنترنت</span>
+                    <div id="dlBarWrap" class="download-progress-container">
+                        <div id="dlBar" class="download-progress-bar"></div>
+                    </div>
+                </button>
+            </article>
+            <article class="quran-tool-card">
+                <div class="quran-tool-top">
+                    <span class="quran-tool-icon" aria-hidden="true">🎧</span>
+                    <div><b>التلاوات الصوتية</b><small>اختر قارئك ونزّل التلاوة للاستماع لاحقًا</small></div>
+                </div>
+                <button class="download-btn" id="adlQuranBtn" onclick="openAudioDl()">
+                    <span>تنزيل تلاوة من الشيوخ</span>
+                </button>
+            </article>
+        </section>
+
+        <button class="download-btn" id="dlBtn" onclick="downloadQuranOffline(false)">
+            <span id="dlText">📥 تنزيل المصحف كاملاً للاستخدام بدون إنترنت</span>
+            <div id="dlBarWrap" class="download-progress-container">
+                <div id="dlBar" class="download-progress-bar"></div>
+            </div>
+        </button>
+
+        <button class="download-btn" id="adlQuranBtn" onclick="openAudioDl()">
+            <span>🎧 تنزيل تلاوة من الشيوخ</span>
+        </button>
+
+        <div class="search-wrap" id="qSearchWrap" style="display:block;">
+            <input type="text" class="search-input" id="qSearchInput" placeholder="بحث عن اسم السورة أو الآية..." oninput="handleQuranSearch()">
+        </div>
+        <div class="quran-tabs">
+            <button class="tab-btn active" onclick="switchQuranTab('surah', this)">السور</button>
+            <button class="tab-btn" onclick="switchQuranTab('ayah_search', this)">بحث الآيات</button>
+            <button class="tab-btn" onclick="switchQuranTab('juz', this)">الأجزاء</button>
+            <button class="tab-btn" onclick="switchQuranTab('hizb', this)">الأحزاب</button>
+            <button class="tab-btn" onclick="switchQuranTab('page', this)">الصفحات</button>
+            <button class="tab-btn" onclick="switchQuranTab('dua_khatm', this)">دعاء الختم</button>
+            <button class="tab-btn" onclick="switchQuranTab('dua', this)">الأذكار</button>
+        </div>
+        <div id="qList"></div>
+    </div>
+
+    <div id="p-khatma" class="page">
+        <div class="glass-page-head">
+            <div class="gph-emblem" aria-hidden="true">۞</div>
+            <div class="gph-copy"><small>وردك اليومي بخطوات ثابتة</small><h2>خُطّة الختمة</h2><p>اختر المدة أو عدد الصفحات، وتابع إنجازك يومًا بيوم</p></div>
+        </div>
         <section class="khatma-panel" id="khatmaPanel" aria-labelledby="khatmaTitle">
             <div class="khatma-head">
                 <div class="khatma-emblem" aria-hidden="true">۞</div>
@@ -360,30 +420,6 @@
             </div>
             <p class="khatma-note">التذكير داخل التطبيق يعمل عند فتحه مع السماح بالإشعارات. التنبيه بعد إغلاق التطبيق يحتاج جدولة خلفية من خادم أو أندرويد، ولا ندّعي أنه يعمل حاليًا.</p>
         </section>
-        <button class="download-btn" id="dlBtn" onclick="downloadQuranOffline(false)">
-            <span id="dlText">📥 تنزيل المصحف كاملاً للاستخدام بدون إنترنت</span>
-            <div id="dlBarWrap" class="download-progress-container">
-                <div id="dlBar" class="download-progress-bar"></div>
-            </div>
-        </button>
-
-        <button class="download-btn" id="adlQuranBtn" onclick="openAudioDl()">
-            <span>🎧 تنزيل تلاوة من الشيوخ</span>
-        </button>
-
-        <div class="search-wrap" id="qSearchWrap" style="display:block;">
-            <input type="text" class="search-input" id="qSearchInput" placeholder="بحث عن اسم السورة أو الآية..." oninput="handleQuranSearch()">
-        </div>
-        <div class="quran-tabs">
-            <button class="tab-btn active" onclick="switchQuranTab('surah', this)">السور</button>
-            <button class="tab-btn" onclick="switchQuranTab('ayah_search', this)">بحث الآيات</button>
-            <button class="tab-btn" onclick="switchQuranTab('juz', this)">الأجزاء</button>
-            <button class="tab-btn" onclick="switchQuranTab('hizb', this)">الأحزاب</button>
-            <button class="tab-btn" onclick="switchQuranTab('page', this)">الصفحات</button>
-            <button class="tab-btn" onclick="switchQuranTab('dua_khatm', this)">دعاء الختم</button>
-            <button class="tab-btn" onclick="switchQuranTab('dua', this)">الأذكار</button>
-        </div>
-        <div id="qList"></div>
     </div>
 
     <div id="p-reader" class="page">
@@ -568,6 +604,10 @@
     <div class="nav-item" data-page="p-quran" onclick="nav('p-quran',this)">
         <img src="https://i.postimg.cc/Y9b75ffx/1774194048534-ezremove-(1).png" class="nav-img" width="32" height="32" alt="" decoding="async">
         <span>المصحف</span>
+    </div>
+    <div class="nav-item" data-page="p-khatma" onclick="nav('p-khatma',this)">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23D4AF37' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12c7-3 13-2 19 2v25c-6-4-12-5-19-2zM43 12c-7-3-13-2-19 2v25c6-4 12-5 19-2z'/%3E%3Cpath d='m24 4 2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8-3.5-3.4 4.8-.7z' fill='%23D4AF37'/%3E%3C/svg%3E" class="nav-img" width="32" height="32" alt="" decoding="async">
+        <span>الختمة</span>
     </div>
     <div class="nav-item" data-page="p-tafsir" onclick="nav('p-tafsir',this)">
         <img id="navTafsirImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23D4AF37' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 11C19 8 12 8 6 10v28c6-2 13-2 18 1 5-3 12-3 18-1V10c-6-2-13-2-18 1zM24 11v28'/%3E%3C/svg%3E" class="nav-img" width="32" height="32" alt="" decoding="async">
