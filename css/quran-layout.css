@@ -1,0 +1,51 @@
+/* أَثَر — ترتيب أدوات القرآن والختمة في صفحات مستقلة */
+.quran-tools-panel {
+    margin: 12px 0 18px;
+    padding: 14px;
+    border: 1px solid rgba(212,175,55,.2);
+    border-radius: 24px;
+    background: linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025)),rgba(18,17,14,.42);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12),0 10px 24px rgba(0,0,0,.12);
+}
+.quran-tools-heading {
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin:0 2px 12px;padding:0 2px 10px;border-bottom:1px solid rgba(212,175,55,.16);
+}
+.quran-tools-heading small {display:block;color:var(--gold-light);font-size:10px;font-weight:800}
+.quran-tools-heading h3 {margin:2px 0 0;color:var(--text);font-family:'Reem Kufi','Amiri',serif;font-size:17px}
+.quran-tools-heading>span {display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid rgba(212,175,55,.24);border-radius:14px;color:var(--gold-light);font-size:24px;background:rgba(212,175,55,.08)}
+.quran-tool-card {
+    display:flex;flex-direction:column;gap:10px;padding:12px;
+    border:1px solid rgba(255,255,255,.09);border-radius:18px;
+    background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.015));
+}
+.quran-tool-card+.quran-tool-card {margin-top:10px}
+.quran-tool-top {display:flex;align-items:center;gap:11px;min-width:0}
+.quran-tool-icon {display:grid;place-items:center;width:43px;height:43px;flex:none;border:1px solid rgba(212,175,55,.25);border-radius:15px;background:rgba(212,175,55,.09);font-size:21px}
+.quran-tool-top b {display:block;color:var(--text);font-size:13px}
+.quran-tool-top small {display:block;margin-top:3px;color:var(--muted);font-size:10.5px;line-height:1.7}
+#p-quran .quran-tool-card .download-btn {min-height:44px;margin:0;padding:10px 12px;border-radius:14px;font-size:11.5px;backdrop-filter:none;-webkit-backdrop-filter:none}
+#p-quran .search-wrap {margin-top:18px}
+#p-khatma .khatma-panel {margin-top:4px}
+#p-khatma .khatma-panel .khatma-note {line-height:1.8}
+body.light-mode .quran-tools-panel {
+    border-color:rgba(160,125,20,.18);
+    background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(255,255,255,.56)),rgba(255,252,241,.7);
+    box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(90,70,10,.07);
+}
+body.light-mode .quran-tools-heading {border-bottom-color:rgba(160,125,20,.16)}
+body.light-mode .quran-tools-heading small {color:#8a681b}
+body.light-mode .quran-tools-heading h3,body.light-mode .quran-tool-top b {color:#302817}
+body.light-mode .quran-tools-heading>span,body.light-mode .quran-tool-icon {border-color:rgba(160,125,20,.2);background:rgba(212,175,55,.1);color:#8a681b}
+body.light-mode .quran-tool-card {border-color:rgba(160,125,20,.13);background:rgba(255,255,255,.48)}
+body.light-mode .quran-tool-top small {color:#766c56}
+
+/* تبويب الختمة مستقل، مع الحفاظ على جميع أقسام القائمة في مساحة الهاتف */
+body nav .nav-item {flex:1 1 0;min-width:0;padding-left:1px;padding-right:1px}
+body nav .nav-item .nav-img {width:clamp(18px,5.4vw,22px);height:clamp(18px,5.4vw,22px);margin-bottom:1px}
+body nav .nav-item span {font-size:clamp(7px,2.25vw,9px);line-height:1.2;margin-top:1px;white-space:nowrap;letter-spacing:-.25px}
+body.light-mode nav .nav-item span {color:inherit}
+@media (max-width:340px) {
+    body nav .nav-item span {font-size:7px;letter-spacing:-.45px}
+    body nav .nav-item .nav-img {width:18px;height:18px}
+}
