@@ -199,7 +199,7 @@ function renderAdminBroadcasts(snapshot) {
         } else if (item.status === 'processing') {
             status = 'خدمة الإرسال بدأت معالجة الطلب…';
         } else if (item.status === 'queued') {
-            status = 'في انتظار خدمة الإرسال • لو استمرت الحالة، انشر Cloud Function من Firebase';
+            status = 'في انتظار خدمة الإرسال • لو استمرت الحالة، راجع إعدادات Vercel';
         }
         return `<div class="device-item"><b>${esc(item.title || 'إشعار')}</b><span>${esc(new Date(item.createdAt||0).toLocaleString('ar-EG'))} • ${esc(status)}</span></div>`;
     }).join('') : '<div class="admin-privacy-note">لا توجد إشعارات مرسلة بعد.</div>';
@@ -215,9 +215,20 @@ async function sendGlobalPush() {
         const ref = database.ref('admin_broadcasts').push();
         await ref.set({ title, body: msg, createdAt: Date.now(), status: 'queued', requestedBy: auth.currentUser.uid });
         $('adminTitle').value = ''; $('adminMsg').value = '';
-        toast('تم تسجيل طلب الإرسال. راجع سجل الإشعارات لمعرفة النتيجة الفعلية.');
+        toast('تم تسجيل الطلب… جارٍ الإرسال.');
+        const idToken = await auth.currentUser.getIdToken();
+        const response = await fetch('/api/send-broadcast', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+            body: JSON.stringify({ broadcastId: ref.key })
+        });
+        if (response.ok) {
+            toast('انتهى الإرسال. راجع سجل الإشعارات للنتيجة.');
+        } else {
+            toast('تعذّر تشغيل خدمة الإرسال (' + response.status + '). راجع سجل الإشعارات وإعدادات Vercel.');
+        }
     } catch (error) {
-        toast('فشل إرسال الإشعار: تحقق من صلاحيات Firebase ونشر Cloud Function.');
+        toast('فشل إرسال الإشعار: تحقق من الاتصال وإعدادات خدمة الإرسال.');
         console.warn('Admin broadcast error:', error);
     }
 }
