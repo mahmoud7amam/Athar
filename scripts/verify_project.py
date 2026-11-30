@@ -68,6 +68,7 @@ def main():
     require(bool(target_sdk and int(target_sdk.group(1)) >= 36), "targetSdk must be at least 36")
     require(bool(version_code and int(version_code.group(1)) >= 18), "versionCode must be at least 18")
     require(bool(version_name), "versionName missing")
+    require(bool(version_name and version_name.group(1) == "2.5.2"), "versionName must be 2.5.2 for this release")
     for token, message in [
         ("debuggable false","Release must be non-debuggable"),
         ("minifyEnabled true","Release R8 minification must be enabled"),
@@ -113,6 +114,13 @@ def main():
     require((ROOT/"android/keystore.properties.example").is_file(), "Local signing template missing")
     require("'./js/features/khatma.js'" in read("firebase-messaging-sw.js"), "Khatma file is missing from offline shell")
     require("js/features/khatma.js" in read("index.html"), "Khatma file is not loaded by the page")
+    require('id="p-khatma"' in read("index.html") and 'data-page="p-khatma"' in read("index.html"), "Standalone Khatma page or bottom navigation item is missing")
+    require('css/quran-layout.css' in read("index.html") and "'./css/quran-layout.css'" in read("firebase-messaging-sw.js"), "Quran layout CSS is missing from page or offline shell")
+    require("status: 'processing'" in read("functions/index.js"), "Firebase notification function does not report processing state")
+    require("no_registered_tokens" in read("functions/index.js"), "Firebase notification function must report missing FCM recipients")
+    require("FIREBASE_SERVICE_ACCOUNT" in read(".github/workflows/firebase-functions.yml"), "Protected Firebase Functions deployment workflow is missing")
+    require("ic_stat_athar" in read("android/app/src/main/java/com/atharqurani/app/AdhanService.java"), "Native adhan notification does not use Athar icon")
+    require((ROOT/"android/app/src/main/res/drawable/ic_stat_athar.xml").is_file(), "Athar notification icon resource is missing")
 
     links = parse_json(".well-known/assetlinks.json")
     if isinstance(links,list) and app_id:
