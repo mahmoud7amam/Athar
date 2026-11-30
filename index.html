@@ -207,7 +207,7 @@
                     <button class="admin-btn" onclick="sendGlobalPush()">إرسال الإشعار 📢</button>
                     <div class="admin-section-head"><b>سجل الإشعارات</b><small>حالة الإرسال وعدد الأجهزة</small></div>
                     <div class="device-list admin-history" id="admin-broadcast-list"></div>
-                    <div class="admin-privacy-note">الإرسال يعمل عبر Firebase Cloud Messaging. يتطلب نشر الوظيفة الموجودة في مجلد functions وتفعيل FCM للمشروع.</div>
+                    <div class="admin-privacy-note">الإرسال الفعلي يحتاج نشر Cloud Function باسم sendAdminBroadcast وتسجيل رموز FCM على أجهزة الاستقبال. لو ظلت الحالة «في انتظار خدمة الإرسال»، راجع Actions ثم Deploy Firebase Functions. عدد FCM يعني قبول الخدمة للرسالة، وليس تأكيد مشاهدتها على الهاتف.</div>
                 </section>
 
                 <section id="adminTabTools" class="admin-tab-panel" hidden>
