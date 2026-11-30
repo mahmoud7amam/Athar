@@ -9,6 +9,9 @@
     "start": "npx --yes serve ."
   },
   "private": true,
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  },
   "devDependencies": {
     "esbuild": "^0.25.0"
   }
